@@ -7251,11 +7251,11 @@
     "115170": {
       "attachment_count": 1,
       "exam_name_hash": "sha256:08cb1da2dd65b98832fd72da80e6d5499e655d5f97a97a0cdf73ff58ba72bdfa",
-      "file_link_count": 10,
-      "head_content_length": 44927,
-      "last_changed_at": "2026-11-23T12:23:05.182336+00:00",
+      "file_link_count": 14,
+      "head_content_length": 46859,
+      "last_changed_at": "2026-12-07T13:08:44.886516+00:00",
       "paper_count": 5,
-      "paper_url_hash": "sha256:22342d4b6a6ae6ece69463d2448eadf6c61e759d7890d100605915469abc3c42",
+      "paper_url_hash": "sha256:23f4aa154884dfd694a860795dde65a1fe8ea3fc063ae3ae98cf05da4ebf3e6c",
       "result_url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?e=115170&y=2026",
       "source_exam_id": "115170",
       "year_ad": 2026,
@@ -8474,8 +8474,8 @@
         "115010"
       ],
       "exam_codes_hash": "sha256:dec771208dce3d8030f861e968fcc8d1a3f6cd9e710e1a12f162a274200e888b",
-      "head_content_length": 5336089,
-      "last_changed_at": "2026-11-23T12:23:05.182336+00:00",
+      "head_content_length": 5338021,
+      "last_changed_at": "2026-12-07T13:08:44.886516+00:00",
       "search_url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=2026",
       "year_ad": 2026,
       "year_roc": 115
