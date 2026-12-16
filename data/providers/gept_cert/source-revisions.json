@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "provider_id": "gept_cert",
   "revisions": [
     {
@@ -2857,6 +2857,454 @@
       "blob_storage_key": "providers/gept_cert/recovery/source-revisions/e2e651c7a5f6961c4a7e8ef8b179e07dafe007c9e51f97b129d958a05e93167c.pdf",
       "retained_at": "2026-10-20T13:25:44.348032+00:00",
       "reason": "source_reference_retired"
+    },
+    {
+      "id": "013bea5c21a22c87b2fb03f0846b3e03d69892c2f35829e418ab0d9e75742195",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "級別介紹與評分說明來源",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/Exam_Intro/t01_introduction.asp",
+        "storage_key": "providers/gept_cert/111/gept-cert-elementary-2022/exam/source_page--source-ab675a3696809a15.html",
+        "asset_name": "providers__gept_cert__111__gept-cert-elementary-2022__exam__source_page--source-ab675a3696809a15.html",
+        "checksum": "1107e509c4db084c913ef4b44116c0f9c6c2a5c25cf75672e29fb7b21045b8cc",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/Exam_Intro/t01_introduction.asp",
+          "evidence_label": "級別介紹與評分說明來源",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-elementary-2022",
+        "exam_name_raw": "GEPT全民英檢 初級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/1107e509c4db084c913ef4b44116c0f9c6c2a5c25cf75672e29fb7b21045b8cc.html",
+      "retained_at": "2026-12-16T16:13:28.280013+00:00",
+      "reason": "payload_replaced"
+    },
+    {
+      "id": "057777072522fbc3732d5e61307b21f46ea4fdda9658d835d3f4b0f7ca17084d",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "原始互動練習網頁（含試題、正答與說明）",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/2022/geptpracticee.htm",
+        "storage_key": "providers/gept_cert/111/gept-cert-elementary-2022/exam/source_page--source-b541a16acbe442a1.htm",
+        "asset_name": "providers__gept_cert__111__gept-cert-elementary-2022__exam__source_page--source-b541a16acbe442a1.htm",
+        "checksum": "a5f9942a193993d263246278f81807489bea9370e072755487a91342a4f84e46",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpracticee.htm",
+          "evidence_label": "原始互動練習網頁（含試題、正答與說明）",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-elementary-2022",
+        "exam_name_raw": "GEPT全民英檢 初級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/a5f9942a193993d263246278f81807489bea9370e072755487a91342a4f84e46.htm",
+      "retained_at": "2026-12-16T16:13:28.280273+00:00",
+      "reason": "payload_replaced"
+    },
+    {
+      "id": "b2ffdd1c26ddef906b553875d8a4ec3203db0bb8b180f088e5f0750025187afe",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "jquery-1.9.1.min.js",
+        "file_type": "source_asset",
+        "download_url_source": "https://www.gept.org.tw/2022/js/jquery-1.9.1.min.js",
+        "storage_key": "providers/gept_cert/111/gept-cert-elementary-2022/exam/source_asset--source-e404379484ae8b61.js",
+        "asset_name": "providers__gept_cert__111__gept-cert-elementary-2022__exam__source_asset--source-e404379484ae8b61.js",
+        "checksum": "20638e363fcc5152155f24b281303e17da62da62d24ef5dcf863b184d9a25734",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpracticee.htm",
+          "evidence_label": "jquery-1.9.1.min.js",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-elementary-2022",
+        "exam_name_raw": "GEPT全民英檢 初級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/20638e363fcc5152155f24b281303e17da62da62d24ef5dcf863b184d9a25734.js",
+      "retained_at": "2026-12-16T16:13:28.280555+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "10d082354e4fc21206f50d9869cb10331cf78c6ae4ee5106a87d0bf9e6bb2c4d",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "jquery-1.4.2.min.js",
+        "file_type": "source_asset",
+        "download_url_source": "https://www.gept.org.tw/2022/js/jquery-1.4.2.min.js",
+        "storage_key": "providers/gept_cert/111/gept-cert-elementary-2022/exam/source_asset--source-e576095e8c351e3a.js",
+        "asset_name": "providers__gept_cert__111__gept-cert-elementary-2022__exam__source_asset--source-e576095e8c351e3a.js",
+        "checksum": "87e712dc2c03a225c2be3b82c17a2fbefb324ed5ced7f8047d207b4595c19e0f",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpracticee.htm",
+          "evidence_label": "jquery-1.4.2.min.js",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-elementary-2022",
+        "exam_name_raw": "GEPT全民英檢 初級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/87e712dc2c03a225c2be3b82c17a2fbefb324ed5ced7f8047d207b4595c19e0f.js",
+      "retained_at": "2026-12-16T16:13:28.280859+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "66b73ad26be181b76c7e60de810d743466781ad130c1e56815c06f7519349f48",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "級別介紹與評分說明來源",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/Exam_Intro/t02_introduction.asp",
+        "storage_key": "providers/gept_cert/111/gept-cert-intermediate-2022/exam/source_page--source-45c4d1e8233ed162.html",
+        "asset_name": "providers__gept_cert__111__gept-cert-intermediate-2022__exam__source_page--source-45c4d1e8233ed162.html",
+        "checksum": "d24c9f5e9e8b21dc716a56ec57585cbc17059c5b3e42ee915a8a81046c20822a",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/Exam_Intro/t02_introduction.asp",
+          "evidence_label": "級別介紹與評分說明來源",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/d24c9f5e9e8b21dc716a56ec57585cbc17059c5b3e42ee915a8a81046c20822a.html",
+      "retained_at": "2026-12-16T16:13:28.281398+00:00",
+      "reason": "payload_replaced"
+    },
+    {
+      "id": "3382bc76c57fd19a3e5dc8f6331e27dd8392a4dcca4ac3034431a31d26ac3c14",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "原始互動練習網頁（含試題、正答與說明）",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/2022/geptpractice.htm",
+        "storage_key": "providers/gept_cert/111/gept-cert-intermediate-2022/exam/source_page--source-82b6fcb21c93f68d.htm",
+        "asset_name": "providers__gept_cert__111__gept-cert-intermediate-2022__exam__source_page--source-82b6fcb21c93f68d.htm",
+        "checksum": "acb3977ce788b9400c5a37a52a5ddd4d90b53c61f1815f63d3d0280e86b0eb9a",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpractice.htm",
+          "evidence_label": "原始互動練習網頁（含試題、正答與說明）",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/acb3977ce788b9400c5a37a52a5ddd4d90b53c61f1815f63d3d0280e86b0eb9a.htm",
+      "retained_at": "2026-12-16T16:13:28.281623+00:00",
+      "reason": "payload_replaced"
+    },
+    {
+      "id": "cb0ced6f9764be902edc2439a26ebea9114528842c7b264b6f77758547a3723f",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "jquery-1.9.1.min.js",
+        "file_type": "source_asset",
+        "download_url_source": "https://www.gept.org.tw/2022/js/jquery-1.9.1.min.js",
+        "storage_key": "providers/gept_cert/111/gept-cert-intermediate-2022/exam/source_asset--source-e404379484ae8b61.js",
+        "asset_name": "providers__gept_cert__111__gept-cert-intermediate-2022__exam__source_asset--source-e404379484ae8b61.js",
+        "checksum": "20638e363fcc5152155f24b281303e17da62da62d24ef5dcf863b184d9a25734",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpractice.htm",
+          "evidence_label": "jquery-1.9.1.min.js",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/20638e363fcc5152155f24b281303e17da62da62d24ef5dcf863b184d9a25734.js",
+      "retained_at": "2026-12-16T16:13:28.281899+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "6b2eb0ddb5501077fe202bda30fa8060e3a1e6d79bb9111688cb33fc666740c9",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "jquery-1.4.2.min.js",
+        "file_type": "source_asset",
+        "download_url_source": "https://www.gept.org.tw/2022/js/jquery-1.4.2.min.js",
+        "storage_key": "providers/gept_cert/111/gept-cert-intermediate-2022/exam/source_asset--source-e576095e8c351e3a.js",
+        "asset_name": "providers__gept_cert__111__gept-cert-intermediate-2022__exam__source_asset--source-e576095e8c351e3a.js",
+        "checksum": "87e712dc2c03a225c2be3b82c17a2fbefb324ed5ced7f8047d207b4595c19e0f",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpractice.htm",
+          "evidence_label": "jquery-1.4.2.min.js",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/87e712dc2c03a225c2be3b82c17a2fbefb324ed5ced7f8047d207b4595c19e0f.js",
+      "retained_at": "2026-12-16T16:13:28.282233+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "4cae6683e89fef7aa44772d74e094d2b19bacc9f1b0e55c51a59bc4a25c8663f",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "級別介紹與評分說明來源",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/Exam_Intro/t03_introduction.asp",
+        "storage_key": "providers/gept_cert/111/gept-cert-high-intermediate-2022/exam/source_page--source-3b4be4241e990c1d.html",
+        "asset_name": "providers__gept_cert__111__gept-cert-high-intermediate-2022__exam__source_page--source-3b4be4241e990c1d.html",
+        "checksum": "5858b0e6f11dc71a8b41d8f56278b94c667b0da5c15ad93ec97d5230f4800dba",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/Exam_Intro/t03_introduction.asp",
+          "evidence_label": "級別介紹與評分說明來源",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-high-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中高級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/5858b0e6f11dc71a8b41d8f56278b94c667b0da5c15ad93ec97d5230f4800dba.html",
+      "retained_at": "2026-12-16T16:13:28.282680+00:00",
+      "reason": "payload_replaced"
+    },
+    {
+      "id": "dd22173859ceb4ccc4364e9babae43fc915412568a6aa752f689135da07c3fba",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "原始互動練習網頁（含試題、正答與說明）",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/2022/geptpracticehi.htm",
+        "storage_key": "providers/gept_cert/111/gept-cert-high-intermediate-2022/exam/source_page--source-407c7b1a4639d2e6.htm",
+        "asset_name": "providers__gept_cert__111__gept-cert-high-intermediate-2022__exam__source_page--source-407c7b1a4639d2e6.htm",
+        "checksum": "055313e6f5c61fef5ce6b91e61829ceef99954c5a7438756a2aa235c370306ad",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpracticehi.htm",
+          "evidence_label": "原始互動練習網頁（含試題、正答與說明）",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-high-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中高級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/055313e6f5c61fef5ce6b91e61829ceef99954c5a7438756a2aa235c370306ad.htm",
+      "retained_at": "2026-12-16T16:13:28.282901+00:00",
+      "reason": "payload_replaced"
+    },
+    {
+      "id": "e06de43c0115bd8e9eadf21c10bb5b7d79ffc2c627df2edade4f455a62f6c198",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "jquery-1.9.1.min.js",
+        "file_type": "source_asset",
+        "download_url_source": "https://www.gept.org.tw/2022/js/jquery-1.9.1.min.js",
+        "storage_key": "providers/gept_cert/111/gept-cert-high-intermediate-2022/exam/source_asset--source-e404379484ae8b61.js",
+        "asset_name": "providers__gept_cert__111__gept-cert-high-intermediate-2022__exam__source_asset--source-e404379484ae8b61.js",
+        "checksum": "20638e363fcc5152155f24b281303e17da62da62d24ef5dcf863b184d9a25734",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpracticehi.htm",
+          "evidence_label": "jquery-1.9.1.min.js",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-high-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中高級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/20638e363fcc5152155f24b281303e17da62da62d24ef5dcf863b184d9a25734.js",
+      "retained_at": "2026-12-16T16:13:28.283217+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "bc1c236953a00cfba74b44eb88b47bc78f52c8dd5202dc9e6143767aa354fc66",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "jquery-1.4.2.min.js",
+        "file_type": "source_asset",
+        "download_url_source": "https://www.gept.org.tw/2022/js/jquery-1.4.2.min.js",
+        "storage_key": "providers/gept_cert/111/gept-cert-high-intermediate-2022/exam/source_asset--source-e576095e8c351e3a.js",
+        "asset_name": "providers__gept_cert__111__gept-cert-high-intermediate-2022__exam__source_asset--source-e576095e8c351e3a.js",
+        "checksum": "87e712dc2c03a225c2be3b82c17a2fbefb324ed5ced7f8047d207b4595c19e0f",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "practice_collection",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/2022/geptpracticehi.htm",
+          "evidence_label": "jquery-1.4.2.min.js",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-high-intermediate-2022",
+        "exam_name_raw": "GEPT全民英檢 中高級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/87e712dc2c03a225c2be3b82c17a2fbefb324ed5ced7f8047d207b4595c19e0f.js",
+      "retained_at": "2026-12-16T16:13:28.283511+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "76574f424fdb120a9e143bab6c1f6eaed1216ff4f60019a54711cb7a33c64571",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "級別介紹與評分說明來源",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/Exam_Intro/t04_introduction.asp",
+        "storage_key": "providers/gept_cert/111/gept-cert-advanced-2022/exam/source_page--source-8363c6edc30e3ffd.html",
+        "asset_name": "providers__gept_cert__111__gept-cert-advanced-2022__exam__source_page--source-8363c6edc30e3ffd.html",
+        "checksum": "13523d540c6ce77030ac3e30de284f2f95d0c5c6554cc59deee86e93cc91ffa1",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/Exam_Intro/t04_introduction.asp",
+          "evidence_label": "級別介紹與評分說明來源",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-advanced-2022",
+        "exam_name_raw": "GEPT全民英檢 高級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/13523d540c6ce77030ac3e30de284f2f95d0c5c6554cc59deee86e93cc91ffa1.html",
+      "retained_at": "2026-12-16T16:13:28.283932+00:00",
+      "reason": "payload_replaced"
+    },
+    {
+      "id": "016576d83555b35dc41f31243cc692d1d9bd75b347edf9645988eed206f0a443",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "級別介紹與評分說明來源",
+        "file_type": "source_page",
+        "download_url_source": "https://www.gept.org.tw/Exam_Intro/t05_introduction.asp",
+        "storage_key": "providers/gept_cert/111/gept-cert-superior-2022/exam/source_page.html",
+        "asset_name": "providers__gept_cert__111__gept-cert-superior-2022__exam__source_page.html",
+        "checksum": "56194b795ff70a9744a6be05e5772f7f31efe7fe1cabb4b8c85f44f653de5fda",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "undated",
+            "year_ad": null
+          },
+          "evidence_url": "https://www.gept.org.tw/Exam_Intro/t05_introduction.asp",
+          "evidence_label": "級別介紹與評分說明來源",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "gept_cert",
+        "year_roc": 111,
+        "source_exam_id": "gept-cert-superior-2022",
+        "exam_name_raw": "GEPT全民英檢 優級"
+      },
+      "blob_storage_key": "providers/gept_cert/recovery/source-revisions/56194b795ff70a9744a6be05e5772f7f31efe7fe1cabb4b8c85f44f653de5fda.html",
+      "retained_at": "2026-12-16T16:13:28.284376+00:00",
+      "reason": "payload_replaced"
     }
   ]
 }
