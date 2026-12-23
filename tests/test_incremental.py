@@ -215,6 +215,21 @@ class IncrementalStateTests(unittest.TestCase):
         self.assertEqual(affected_canonical_ids, {"bundle-old", "bundle-new"})
         self.assertEqual({bundle.bundle_id for bundle in preserved_bundles}, {"bundle-historical"})
 
+        # Reading the same event again publishes nothing.
+        _, _, preserved_bundles, affected_canonical_ids, _ = merge_incremental_state(
+            existing_raw_pages=[refreshed_page],
+            existing_catalog=existing_catalog,
+            existing_bundles=existing_bundles,
+            refreshed_raw_pages=[refreshed_page],
+            refreshed_catalog=NormalizedCatalog(
+                papers=[paper("115030", 115, "bundle-old", "old")], review_queue=[]
+            ),
+        )
+        self.assertEqual(affected_canonical_ids, set())
+        self.assertEqual(
+            {bundle.bundle_id for bundle in preserved_bundles}, {"bundle-old", "bundle-historical"}
+        )
+
     def test_merge_incremental_state_migrates_previous_canonical_family_to_refreshed_id(self) -> None:
         existing_raw_pages = [
             SourceExamPage(source_exam_id="114030", year_ad=2025, year_roc=114, exam_name_raw="old 114", attachments=[], papers=[]),

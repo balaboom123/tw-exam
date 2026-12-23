@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter, defaultdict
 from dataclasses import astuple, replace
 from pathlib import Path
 from typing import Any, cast
@@ -158,6 +159,14 @@ def _review_key(item: ReviewItem) -> tuple[str, str, int, str, str]:
     )
 
 
+def _publication_records(papers: list[NormalizedPaper]) -> dict[str, Counter[str]]:
+    records: dict[str, Counter[str]] = defaultdict(Counter)
+    for paper in papers:
+        # The bundle URL is written by publication, not observed by a sync.
+        records[_paper_publication_key(paper)][repr(replace(paper, download_url_bundle=""))] += 1
+    return records
+
+
 def _merge_state(
     existing_raw_pages: list[SourceExamPage],
     existing_catalog: NormalizedCatalog,
@@ -237,14 +246,12 @@ def _merge_state(
         migrations,
     )
 
+    # Re-reading an event is not a change to it: publish only bundles whose records differ.
+    before = _publication_records(existing_catalog.papers)
+    after = _publication_records(merged_catalog.papers)
     affected_canonical_ids = {
-        _paper_publication_key(paper)
-        for paper in existing_catalog.papers
-        if paper.source_exam_id in replaced_exam_ids
+        key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
     }
-    affected_canonical_ids.update(
-        _paper_publication_key(paper) for paper in refreshed_catalog.papers
-    )
     # v1 state has no identity-derived publication key, so canonical
     # migrations must still invalidate both sides of the legacy group. In
     # v2, canonical_id is deliberately not a publication key: the same

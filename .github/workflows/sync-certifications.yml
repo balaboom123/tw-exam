@@ -60,3 +60,9 @@ jobs:
       publish: ${{ matrix.publish }}
       durable_snapshot: ${{ matrix.durable_snapshot }}
       prune_orphaned_mirror: ${{ matrix.prune_orphaned_mirror }}
+      batch_dates: true
+
+  dates:
+    needs: sync
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/_record-sync-dates.yml

@@ -1,0 +1,54 @@
+name: _record-sync-dates
+
+# Most scheduled syncs find nothing new. Their providers skip publication, and
+# this one job commits all of their sync dates together.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: sync dates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: site-publication-default
+      queue: max
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Download the dates of unchanged providers
+        uses: actions/download-artifact@v8
+        with:
+          pattern: sync-dates-*-${{ github.run_id }}-*
+          path: .tmp/sync-dates
+
+      - name: Apply dates against current main
+        id: dates
+        run: |
+          mkdir -p .tmp/sync-dates
+          python .github/scripts/sync_dates.py apply --dates .tmp/sync-dates
+
+      - name: Refresh default-site dates
+        if: ${{ steps.dates.outputs.paths != '' }}
+        run: python -m app publish-site --site-id default --repository "${{ github.repository }}" --publish-plan .tmp/site-publish-plan.json
+
+      - name: Commit sync dates
+        if: ${{ steps.dates.outputs.paths != '' }}
+        env:
+          PROVIDER_PATHS: ${{ steps.dates.outputs.paths }}
+        run: |
+          read -ra paths <<< "$PROVIDER_PATHS"
+          bash .github/scripts/commit-and-push.sh "chore: record sync dates for unchanged sources" "${paths[@]}" data/sites/default

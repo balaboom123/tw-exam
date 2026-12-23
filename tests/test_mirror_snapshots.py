@@ -89,7 +89,7 @@ def test_chunked_roundtrip_preserves_payloads_and_provider_ownership(packed, tmp
     assert sibling.read_bytes() == b"preserved sibling"
     assert not (destination / "mirror/.mirror-dedupe-index.json").exists()
     assert not (restored / "excluded.pdf").exists()
-    assert payload["version"] == 2
+    assert payload["version"] == 3
     assert payload["payload_bytes"] == 4096
     assert payload["unpacked_bytes"] == 8192
     assert (restored / "hardlink.pdf").samefile(restored / "111/數學.pdf")
@@ -222,7 +222,8 @@ def test_invalid_archive_inventory_and_gzip_trailer_cannot_install(tmp_path, cas
         ("provider_id", "ceec_gsat"),
         ("generation", "other"),
         ("format", "zip"),
-        ("version", 3),
+        ("version", 2),
+        ("version", 4),
         ("version", True),
         ("payload_bytes", -1),
         ("payload_bytes", True),
@@ -304,7 +305,8 @@ def test_remote_pointer_advances_only_after_all_upload_digests_are_confirmed(
     else:
         pointer = mirror.save(tmp_path, "owner/repo", PROVIDER, "new")
         assert pointer["generation"] == "new"
-        assert len(uploaded) == 2
+        # The paper, the archive end marker and the manifest.
+        assert len(uploaded) == 3
         assert json.loads(patches[0]["body"]) == pointer
 
 
@@ -445,7 +447,7 @@ def test_unchanged_mirror_reuses_verified_generation_without_uploading(
     assert mirror.save(root, "owner/repo", PROVIDER, "new") == pointer
 
 
-def test_unchanged_snapshot_with_missing_remote_chunks_cannot_be_reused(
+def test_unchanged_snapshot_restores_its_missing_remote_chunks(
     packed, tmp_path, monkeypatch
 ):
     root, _ = packed
@@ -462,23 +464,48 @@ def test_unchanged_snapshot_with_missing_remote_chunks_cannot_be_reused(
         lambda *args, **kwargs: {"id": 123, "body": json.dumps(pointer)},
     )
     monkeypatch.setattr(mirror, "download", lambda *args: path)
-    monkeypatch.setattr(mirror, "assets", lambda *args: [])
-    monkeypatch.setattr(mirror, "gh", lambda *args: pytest.fail(f"Unexpected write: {args}"))
-    with pytest.raises(ValueError, match="missing verified chunks"):
-        mirror.save(root, "owner/repo", PROVIDER, "new")
+    chunks = json.loads(path.read_text())["chunks"]
+    # One chunk survived, one upload was interrupted, and the rest are gone.
+    uploaded = {
+        chunks[0]["name"]: {"name": chunks[0]["name"], "digest": "sha256:" + chunks[0]["sha256"]},
+        chunks[1]["name"]: {"name": chunks[1]["name"], "digest": None},
+    }
+    monkeypatch.setattr(mirror, "assets", lambda *args: list(uploaded.values()))
+
+    def gh(*args):
+        assert args[:2] == ("release", "upload"), f"Unexpected write: {args}"
+        stored = Path(args[3])
+        assert stored.name != chunks[0]["name"]
+        assert ("--clobber" in args) == (stored.name in uploaded)
+        uploaded[stored.name] = {"name": stored.name, "digest": "sha256:" + mirror.digest(stored)}
+        return ""
+
+    monkeypatch.setattr(mirror, "gh", gh)
+    assert mirror.save(root, "owner/repo", PROVIDER, "new") == pointer
+    assert set(uploaded) == {chunk["name"] for chunk in chunks}
 
 
-def test_probe_hashes_archive_without_staging_chunks(packed, tmp_path):
-    root, path = packed
-    probe = mirror.pack(
-        root, PROVIDER, "probe", tmp_path / "probe", chunk_bytes=257, keep_chunks=False
-    )
-    staged = json.loads(path.read_text())
-    hashed = json.loads(probe.read_text())
-    assert [(c["size"], c["sha256"]) for c in staged["chunks"]] == [
-        (c["size"], c["sha256"]) for c in hashed["chunks"]
-    ]
-    assert list(probe.parent.iterdir()) == [probe]
+def test_a_changed_year_leaves_every_other_chunk_name_alone(tmp_path):
+    provider = tmp_path / "mirror/providers" / PROVIDER
+    for year in ("111", "112", "99"):
+        (provider / year).mkdir(parents=True)
+        (provider / year / "paper.pdf").write_bytes(os.urandom(4096))
+    os.link(provider / "111/paper.pdf", provider / "112/shared.pdf")
+
+    def names(generation):
+        path = mirror.pack(tmp_path, PROVIDER, generation, tmp_path / generation)
+        return [chunk["name"] for chunk in json.loads(path.read_text())["chunks"]]
+
+    before = names("before")
+    assert len(before) == 4  # three years and the end marker
+    (provider / "112/new.pdf").write_bytes(os.urandom(20_000))
+    after = names("after")
+    assert [old == new for old, new in zip(before[:3], after[:3])] == [True, False, True]
+    mirror.unpack(tmp_path / "restore", PROVIDER, tmp_path / "after/snapshot-after.json", "after")
+    restored = tmp_path / "restore/mirror/providers" / PROVIDER
+    assert {p.relative_to(restored): p.read_bytes() for p in restored.rglob("*.pdf")} == {
+        p.relative_to(provider): p.read_bytes() for p in provider.rglob("*.pdf")
+    }
 
 
 @pytest.mark.parametrize("target", ["../escape", "/escape", "missing.pdf", "windows\\escape"])
@@ -520,7 +547,7 @@ def test_streamed_restore_discards_each_verified_chunk_before_downloading_next(
     downloads = []
 
     def download(repository, provider, name, directory):
-        assert not list(directory.glob("*.part*"))
+        assert not list(directory.glob("chunk-*"))
         target = directory / name
         target.write_bytes((source.parent / name).read_bytes())
         downloads.append(name)
@@ -555,7 +582,7 @@ def test_save_uploads_and_discards_one_chunk_at_a_time(packed, tmp_path, monkeyp
     def gh(*args):
         if args[:2] == ("release", "upload"):
             path = Path(args[3])
-            assert len(list(path.parent.glob("*.part*"))) <= 1
+            assert len(list(path.parent.glob("chunk*"))) <= 1
             uploaded[path.name] = {"name": path.name, "digest": "sha256:" + mirror.digest(path)}
         elif args[:3] == ("api", "--method", "PATCH"):
             patches.append(json.loads(Path(args[-1]).read_text()))
@@ -620,36 +647,6 @@ def test_saving_two_generations_preserves_and_restores_a_pinned_older_snapshot(
     assert (destination / "mirror/providers" / PROVIDER / "hardlink.pdf").samefile(
         destination / "mirror/providers" / PROVIDER / "111/數學.pdf"
     )
-
-
-def test_changed_mirror_between_probe_and_upload_preserves_pointer(packed, tmp_path, monkeypatch):
-    root, source = packed
-    pointer = {
-        "version": 1,
-        "provider_id": PROVIDER,
-        "generation": "pilot-1",
-        "manifest_sha256": mirror.digest(source),
-    }
-    remote = {"id": 123, "body": json.dumps(pointer)}
-    monkeypatch.setattr(mirror, "release", lambda *args, **kwargs: remote)
-    monkeypatch.setattr(mirror, "download", lambda *args: source)
-    monkeypatch.setattr(mirror, "assets", lambda *args: [])
-    monkeypatch.setattr(mirror, "gh", lambda *args: pytest.fail(f"Unexpected write: {args}"))
-    (root / "mirror/providers" / PROVIDER / "111/數學.pdf").write_bytes(b"changed before probe")
-    pack = mirror.pack
-
-    def changing_pack(*args, **kwargs):
-        result = pack(*args, **kwargs)
-        if kwargs.get("keep_chunks") is False:
-            (root / "mirror/providers" / PROVIDER / "111/數學.pdf").write_bytes(
-                b"changed after probe"
-            )
-        return result
-
-    monkeypatch.setattr(mirror, "pack", changing_pack)
-    with pytest.raises(ValueError, match="changed while packing"):
-        mirror.save(root, "owner/repo", PROVIDER, "new")
-    assert json.loads(remote["body"]) == pointer
 
 
 @pytest.mark.parametrize("mode", ["forward", "chain"])
@@ -911,7 +908,7 @@ def test_failed_hydration_preserves_existing_cache(hydrating, monkeypatch, failu
 
     def download(*args):
         path = original_download(*args)
-        if path.name.endswith("part0000"):
+        if path.name.startswith("chunk-"):
             if failure == "corrupt":
                 path.write_bytes(b"corrupt")
             else:
@@ -1239,7 +1236,7 @@ def test_prune_keeps_current_previous_and_recent_generations(monkeypatch):
     monkeypatch.setattr(mirror, "assets", lambda repository, release_id: listed)
     monkeypatch.setattr(mirror, "gh", lambda *args: calls.append(args) or "")
 
-    removed = mirror.prune_generations("o/r", 9, {"new-1", "prev-1"}, now=now)
+    removed = mirror.prune_generations("o/r", PROVIDER, 9, {"new-1", "prev-1"}, now=now)
 
     assert removed == ["snapshot-old-1.json", "snapshot-old-1.tar.gz.part0000"]
     assert [call[-1] for call in calls] == [
@@ -1256,8 +1253,48 @@ def test_prune_failure_does_not_fail_the_save(monkeypatch, capsys, failure):
     monkeypatch.setattr(mirror, "assets", refuse if failure == "listing" else (lambda *args: old))
     monkeypatch.setattr(mirror, "gh", refuse)
 
-    assert mirror.prune_generations("o/r", 9, {"new-1"}) == []
+    assert mirror.prune_generations("o/r", PROVIDER, 9, {"new-1"}) == []
     assert capsys.readouterr().err
+
+
+@pytest.mark.parametrize("readable", [True, False])
+def test_prune_keeps_every_chunk_a_kept_generation_names(monkeypatch, capsys, readable):
+    from datetime import UTC, datetime
+
+    def chunk(letter, created_at):
+        return {"id": letter, "name": mirror.chunk_name(letter * 64), "created_at": created_at}
+
+    old = "2026-10-01T00:00:00Z"
+    listed = [
+        *_snapshot_assets("old-1", first_id=1, created_at=old),
+        *_snapshot_assets("new-1", first_id=7, created_at="2026-11-08T00:00:00Z"),
+        chunk("a", old),  # still named by the current generation
+        chunk("b", old),  # named only by the expired one
+        chunk("c", "2026-11-07T00:00:00Z"),  # left by an interrupted save
+    ]
+    calls = []
+    monkeypatch.setattr(mirror, "assets", lambda *args: listed)
+    monkeypatch.setattr(mirror, "gh", lambda *args: calls.append(args) or "")
+
+    def download(repository, provider, name, directory):
+        assert name == "snapshot-new-1.json"
+        if not readable:
+            raise subprocess.CalledProcessError(1, ["gh"])
+        path = directory / name
+        path.write_text(json.dumps({
+            "version": 3, "provider_id": PROVIDER, "generation": "new-1", "format": "tar",
+            "file_count": 1, "unpacked_bytes": 1, "payload_bytes": 1,
+            "chunks": [{"name": mirror.chunk_name("a" * 64), "size": 1, "sha256": "a" * 64}],
+        }))
+        return path
+
+    monkeypatch.setattr(mirror, "download", download)
+    removed = mirror.prune_generations(
+        "o/r", PROVIDER, 9, {"new-1"}, now=datetime(2026, 11, 8, tzinfo=UTC)
+    )
+    expected = ["snapshot-old-1.json", "snapshot-old-1.tar.gz.part0000"]
+    assert removed == expected + ([mirror.chunk_name("b" * 64)] if readable else [])
+    assert bool(capsys.readouterr().err) is not readable
 
 
 def test_save_prunes_only_after_the_pointer_is_committed():
