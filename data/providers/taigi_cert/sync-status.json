@@ -1,8 +1,8 @@
 {
   "events": {
-    "taigi-cert-a-samples": "2026-12-16T16:08:21Z",
-    "taigi-cert-b-samples": "2026-12-16T16:08:21Z",
-    "taigi-cert-c-samples": "2026-12-16T16:08:21Z"
+    "taigi-cert-a-samples": "2026-12-23T12:29:15Z",
+    "taigi-cert-b-samples": "2026-12-23T12:29:15Z",
+    "taigi-cert-c-samples": "2026-12-23T12:29:15Z"
   },
   "provider_id": "taigi_cert",
   "schema_version": 1
