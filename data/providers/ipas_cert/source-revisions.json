@@ -6953,6 +6953,326 @@
       "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/5dfbe71046e16025486bc7d2fac15af006c28ed8d0e6999b9a4be59c77ead37c.pdf",
       "retained_at": "2026-11-09T03:42:56.134557+00:00",
       "reason": "source_reference_retired"
+    },
+    {
+      "id": "ee2ee674e6217b2046f8cf744e3ba44782165b52ff9499200d93951e1a842dc6",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "9",
+        "file_type": "source_asset_5c6e6d0f3858bc94400c8f47",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/CV/9_20260716161626.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_5c6e6d0f3858bc94400c8f47.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_5c6e6d0f3858bc94400c8f47.pdf",
+        "checksum": "89381db1e94c9bd6516fcd61e76b9112806090c6e152c74cbb5d87ffb43e83c8",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/CV/9_20260716161626.pdf",
+          "evidence_label": "9",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/89381db1e94c9bd6516fcd61e76b9112806090c6e152c74cbb5d87ffb43e83c8.pdf",
+      "retained_at": "2026-12-23T12:39:42.353690+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "132cc2a6c48e8d58b2cef8145b5a23c29b9126505e69e5fe330dc09e7712adc6",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "9-1",
+        "file_type": "source_asset_2b85a01f4f6a610078e36626",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/7aa9cb4e945b422bafc47e2454348816/9-1_20260107135511.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_2b85a01f4f6a610078e36626.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_2b85a01f4f6a610078e36626.pdf",
+        "checksum": "690f332c4f27820e0890242c6fd1b69ce891641facc3d23c8aa588e7ebf3f138",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/7aa9cb4e945b422bafc47e2454348816/9-1_20260107135511.pdf",
+          "evidence_label": "9-1",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/690f332c4f27820e0890242c6fd1b69ce891641facc3d23c8aa588e7ebf3f138.pdf",
+      "retained_at": "2026-12-23T12:39:42.354440+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "1ac0b0a0120f45ebfd0fde67c8d91b32d048dbc7cabd057c1ad25839f2c73a38",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "9",
+        "file_type": "source_asset_96351a28402db06063a339b8",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/7aa9cb4e945b422bafc47e2454348816/9_20260716161707.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_96351a28402db06063a339b8.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_96351a28402db06063a339b8.pdf",
+        "checksum": "89381db1e94c9bd6516fcd61e76b9112806090c6e152c74cbb5d87ffb43e83c8",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/7aa9cb4e945b422bafc47e2454348816/9_20260716161707.pdf",
+          "evidence_label": "9",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/89381db1e94c9bd6516fcd61e76b9112806090c6e152c74cbb5d87ffb43e83c8.pdf",
+      "retained_at": "2026-12-23T12:39:42.355542+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "af0012bbbcad2cb55a96257df39171706daa56a97a4791b1760be1a3f1312b91",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "115年度無形資產評價管理師高級能力鑑定口試申請辦法（原生ODT）",
+        "file_type": "source_asset_a6a3b15e71d71821c104ef90",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/9-1_20260107135623.odt",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_a6a3b15e71d71821c104ef90.odt",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_a6a3b15e71d71821c104ef90.odt",
+        "checksum": "cc5e330421f446a4eb94ccff27ba679f8f21fe86ada2111dd6a35ead564f3706",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/9-1_20260107135623.odt",
+          "evidence_label": "115年度無形資產評價管理師高級能力鑑定口試申請辦法（原生ODT）",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/cc5e330421f446a4eb94ccff27ba679f8f21fe86ada2111dd6a35ead564f3706.odt",
+      "retained_at": "2026-12-23T12:39:42.356367+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "d800454a7a47e0365d36231b4dd9694d80238604b294d0f596354fa99d2951cc",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "iPAS取消報名及退費申請書（原生ODT）",
+        "file_type": "source_asset_164f79265410db7ce08eb0ad",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%20%E5%8F%96%E6%B6%88%E5%A0%B1%E5%90%8D%E5%8F%8A%E9%80%80%E8%B2%BB%E7%94%B3%E8%AB%8B%E6%9B%B8_20260107135936.odt",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_164f79265410db7ce08eb0ad.odt",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_164f79265410db7ce08eb0ad.odt",
+        "checksum": "66ec7bce6af95feee02d7d34b56cedc491944e4c55a97c0db35ec032293af639",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "unknown",
+            "year_ad": null
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%20%E5%8F%96%E6%B6%88%E5%A0%B1%E5%90%8D%E5%8F%8A%E9%80%80%E8%B2%BB%E7%94%B3%E8%AB%8B%E6%9B%B8_20260107135936.odt",
+          "evidence_label": "iPAS取消報名及退費申請書（原生ODT）",
+          "review_reason": "Native XML content, OpenDocument mimetype, complete container CRCs and relative member paths reviewed. Preserve the editable original as a reference attachment, not an exam question. The native form does not establish an edition/publication year in this review; keep its date unresolved rather than use its upload timestamp.",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/66ec7bce6af95feee02d7d34b56cedc491944e4c55a97c0db35ec032293af639.odt",
+      "retained_at": "2026-12-23T12:39:42.356632+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "15f5ee61a6b1ffb32a1d1312420798a528a007fbd956f0699088cb6649bc4d11",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "iPAS證書補發及換發申請表（原生ODT）",
+        "file_type": "source_asset_5e581e7e6560a641897ba3da",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%E7%B6%93%E6%BF%9F%E9%83%A8%E7%94%A2%E6%A5%AD%E4%BA%BA%E6%89%8D%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E8%AD%89%E6%9B%B8%E8%A3%9C%E7%99%BC%E5%8F%8A%E6%8F%9B%E7%99%BC%E7%94%B3%E8%AB%8B%E8%A1%A8_20260107135947.odt",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_5e581e7e6560a641897ba3da.odt",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_5e581e7e6560a641897ba3da.odt",
+        "checksum": "74db1959ad7bc9d3d928738faa159f224d65c1ae7efa53a83d066589ae5ec5b5",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "unknown",
+            "year_ad": null
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%E7%B6%93%E6%BF%9F%E9%83%A8%E7%94%A2%E6%A5%AD%E4%BA%BA%E6%89%8D%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E8%AD%89%E6%9B%B8%E8%A3%9C%E7%99%BC%E5%8F%8A%E6%8F%9B%E7%99%BC%E7%94%B3%E8%AB%8B%E8%A1%A8_20260107135947.odt",
+          "evidence_label": "iPAS證書補發及換發申請表（原生ODT）",
+          "review_reason": "Native XML content, OpenDocument mimetype, complete container CRCs and relative member paths reviewed. Preserve the editable original as a reference attachment, not an exam question. The native form does not establish an edition/publication year in this review; keep its date unresolved rather than use its upload timestamp.",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/74db1959ad7bc9d3d928738faa159f224d65c1ae7efa53a83d066589ae5ec5b5.odt",
+      "retained_at": "2026-12-23T12:39:42.356995+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "9d726bb7ab938c9590182dda1d29b12c99d405d81fb2c910ae3d9f4a1044c8f8",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "iPAS身心障礙考生應考服務申請表（原生ODT）",
+        "file_type": "source_asset_edbc179772bb4c2349362b2a",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/%E8%BA%AB%E5%BF%83%E9%9A%9C%E7%A4%99%E8%80%83%E7%94%9F%E6%87%89%E8%80%83%E6%9C%8D%E5%8B%99%E7%94%B3%E8%AB%8B%E8%A1%A8_20260107135956.odt",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_edbc179772bb4c2349362b2a.odt",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_edbc179772bb4c2349362b2a.odt",
+        "checksum": "f4973cf8778d87897625118d2e2f59e7bd2febe07c8485186a78bc0851ea7414",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "unknown",
+            "year_ad": null
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/%E8%BA%AB%E5%BF%83%E9%9A%9C%E7%A4%99%E8%80%83%E7%94%9F%E6%87%89%E8%80%83%E6%9C%8D%E5%8B%99%E7%94%B3%E8%AB%8B%E8%A1%A8_20260107135956.odt",
+          "evidence_label": "iPAS身心障礙考生應考服務申請表（原生ODT）",
+          "review_reason": "Native XML content, OpenDocument mimetype, complete container CRCs and relative member paths reviewed. Preserve the editable original as a reference attachment, not an exam question. The native form does not establish an edition/publication year in this review; keep its date unresolved rather than use its upload timestamp.",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/f4973cf8778d87897625118d2e2f59e7bd2febe07c8485186a78bc0851ea7414.odt",
+      "retained_at": "2026-12-23T12:39:42.357274+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "e366bd8f3044d7a6a7e7f36d5ec6a514b69524f2ce389ccb349d4948a0e53983",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "iPAS人才培訓方案報考優惠申請表（原生ODT）",
+        "file_type": "source_asset_60ec83ff2ca80ea761fabbbc",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/%E7%B6%93%E6%BF%9F%E4%BA%BA%E6%89%8D%E5%9F%B9%E8%A8%93%E6%96%B9%E6%A1%88%E5%A0%B1%E8%80%83%E5%84%AA%E6%83%A0%E7%94%B3%E8%AB%8B%E8%A1%A8_20260107140004.odt",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_60ec83ff2ca80ea761fabbbc.odt",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_60ec83ff2ca80ea761fabbbc.odt",
+        "checksum": "e104acfc2aec898e3f796311f800474a449482c4bca6e58170520c445c97d42e",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "unknown",
+            "year_ad": null
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/%E7%B6%93%E6%BF%9F%E4%BA%BA%E6%89%8D%E5%9F%B9%E8%A8%93%E6%96%B9%E6%A1%88%E5%A0%B1%E8%80%83%E5%84%AA%E6%83%A0%E7%94%B3%E8%AB%8B%E8%A1%A8_20260107140004.odt",
+          "evidence_label": "iPAS人才培訓方案報考優惠申請表（原生ODT）",
+          "review_reason": "Native XML content, OpenDocument mimetype, complete container CRCs and relative member paths reviewed. Preserve the editable original as a reference attachment, not an exam question. The native form does not establish an edition/publication year in this review; keep its date unresolved rather than use its upload timestamp.",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/e104acfc2aec898e3f796311f800474a449482c4bca6e58170520c445c97d42e.odt",
+      "retained_at": "2026-12-23T12:39:42.357514+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "b40d5bb6afd27ce2ae917e40a71d369fa812951fcb23f51c5b03044197c1d625",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "iPAS經濟部產業人才能力鑑定_成績複查辦法(115",
+        "file_type": "source_asset_7040ad0467ad93d2cb872395",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%E7%B6%93%E6%BF%9F%E9%83%A8%E7%94%A2%E6%A5%AD%E4%BA%BA%E6%89%8D%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A_%E6%88%90%E7%B8%BE%E8%A4%87%E6%9F%A5%E8%BE%A6%E6%B3%95%28115_20260107140012.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_7040ad0467ad93d2cb872395.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_7040ad0467ad93d2cb872395.pdf",
+        "checksum": "72264d2f9014f7ef5411d17a14a4944f1519f556d790adddc6eb98c317b69cc8",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%E7%B6%93%E6%BF%9F%E9%83%A8%E7%94%A2%E6%A5%AD%E4%BA%BA%E6%89%8D%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A_%E6%88%90%E7%B8%BE%E8%A4%87%E6%9F%A5%E8%BE%A6%E6%B3%95%28115_20260107140012.pdf",
+          "evidence_label": "iPAS經濟部產業人才能力鑑定_成績複查辦法(115",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/72264d2f9014f7ef5411d17a14a4944f1519f556d790adddc6eb98c317b69cc8.pdf",
+      "retained_at": "2026-12-23T12:39:42.357813+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "a0a3836c5a2b3473a1ccb9937a1d21dcd1d1b3b84f0d4c82da4e58c366be8582",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "iPAS經濟部產業人才能力鑑定_疑義考題處理須知(115",
+        "file_type": "source_asset_e6c8e47d772b2e4583572353",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%E7%B6%93%E6%BF%9F%E9%83%A8%E7%94%A2%E6%A5%AD%E4%BA%BA%E6%89%8D%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A_%E7%96%91%E7%BE%A9%E8%80%83%E9%A1%8C%E8%99%95%E7%90%86%E9%A0%88%E7%9F%A5%28115_20260107140019.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-cv-resources/exam/source_asset_e6c8e47d772b2e4583572353.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-cv-resources__exam__source_asset_e6c8e47d772b2e4583572353.pdf",
+        "checksum": "4986ce7135b82190f78384610d6bd20c978699b8cf39036f3e1de899612d4e16",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/5f4f539ddacd42e5a3234904d91c67e6/iPAS%E7%B6%93%E6%BF%9F%E9%83%A8%E7%94%A2%E6%A5%AD%E4%BA%BA%E6%89%8D%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A_%E7%96%91%E7%BE%A9%E8%80%83%E9%A1%8C%E8%99%95%E7%90%86%E9%A0%88%E7%9F%A5%28115_20260107140019.pdf",
+          "evidence_label": "iPAS經濟部產業人才能力鑑定_疑義考題處理須知(115",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-cv-resources",
+        "exam_name_raw": "iPAS 無形資產評價管理師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/4986ce7135b82190f78384610d6bd20c978699b8cf39036f3e1de899612d4e16.pdf",
+      "retained_at": "2026-12-23T12:39:42.358124+00:00",
+      "reason": "source_reference_retired"
     }
   ]
 }
