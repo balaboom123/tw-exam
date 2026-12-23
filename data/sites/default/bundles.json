@@ -192713,6 +192713,58 @@
     },
     {
       "canonical_id": "tqc-cert",
+      "canonical_name": "企業人才技能認證（TQC）｜專業級｜生成式AI應用與技術｜第二版｜範例試題",
+      "years": [
+        115
+      ],
+      "file_count": 1,
+      "storage_key": "bundles/sites/default/tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-edition-2-material-sample--0a8153d448f0.zip",
+      "asset_name": "tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-edition-2-material-sample--0a8153d448f0.zip",
+      "release_tag": "default-bundles-v2-002",
+      "download_url": "https://github.com/balaboom123/tw-exam/releases/download/default-bundles-v2-002/tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-edition-2-material-sample--0a8153d448f0.zip",
+      "checksum": "234c386e63d92b6576c6d64e6720b6d0ca959c693f7f853c6cf17ba62c280dcd",
+      "schema_version": 3,
+      "bundle_id": "tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-edition-2-material-sample",
+      "catalog_version": "exam-identity-v2",
+      "domain_id": "certification",
+      "exam_family_id": "skill-certification",
+      "exam_series_id": "tqc-skills-certification",
+      "level_id": "tqc-professional",
+      "track_id": "tqc-generative-ai",
+      "variant_ids": [
+        "edition-2",
+        "material-sample"
+      ],
+      "stage_id": "not-applicable",
+      "bundle_policy_id": "default-bundle-policy-v2",
+      "classification_confidence": "high",
+      "classification_reason": "source material: sample; date basis: publication_year; reviewed TQC native sample: tqc-generative-ai-edition-2; The visually reviewed native first page explicitly identifies 專業級 but names no edition. The official subject page establishes the certification subject; the official listing title establishes the second edition. A software/book or mock-paper numeral is not a grade rule. Keep the named book edition as a content variant, separate from the listing publication date.",
+      "exam_class": "證照／檢定",
+      "exam_subclass": "企業人才技能認證（TQC）",
+      "search_aliases": [
+        "生成式AI應用與技術 第二版",
+        "TQC範例試卷_專業知識領域類",
+        "TQC官方範例試卷",
+        "e5b088e6a5ade79fa5e8ad98",
+        "ai"
+      ],
+      "subject_labels": [
+        "生成式AI應用與技術 第二版"
+      ],
+      "legacy_canonical_ids": [],
+      "source_material": {
+        "kind": "sample",
+        "dates": [
+          {
+            "basis": "publication_year",
+            "year_ad": 2026
+          }
+        ],
+        "schema_version": 1
+      }
+    },
+    {
+      "canonical_id": "tqc-cert",
       "canonical_name": "企業人才技能認證（TQC）｜專業級｜生成式AI應用與技術｜範例試題",
       "years": [
         114

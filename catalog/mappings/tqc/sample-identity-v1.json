@@ -792,6 +792,22 @@
       "checksum": "30189c205db0e651d0da086e93e5987df72ec30d366163916e18a183f27b7f47",
       "reviewed_at": "2026-10-09",
       "reason": "The visually reviewed native first page explicitly identifies 專業級. The official subject page establishes the certification subject; the sample title/header establishes its content version. A software/book or mock-paper numeral is not a grade rule. Keep the named software version or book edition as a content variant, separate from the listing publication date."
+    },
+    {
+      "id": "tqc-generative-ai-edition-2",
+      "title": "生成式AI應用與技術 第二版",
+      "track_id": "tqc-generative-ai",
+      "level_id": "tqc-professional",
+      "variants": [
+        {
+          "id": "edition-2",
+          "label": "第二版"
+        }
+      ],
+      "source_url": "http://www.tqc.org.tw/user/Example/6374ACA4-D377-4C8B-BAFF-AA04477A08D4.pdf",
+      "checksum": "4a9acec436eaf0516079b90f63938d1324a17c01e49b4d7530510f16e2ad1393",
+      "reviewed_at": "2026-12-23",
+      "reason": "The visually reviewed native first page explicitly identifies 專業級 but names no edition. The official subject page establishes the certification subject; the official listing title establishes the second edition. A software/book or mock-paper numeral is not a grade rule. Keep the named book edition as a content variant, separate from the listing publication date."
     }
   ]
 }
