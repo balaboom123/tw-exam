@@ -10,6 +10,9 @@ from app.providers.post_recruit.evidence import project_native_page
 
 class PostRecruitProvider(SourceProvider):
     provider_id = "post_recruit"
+    # The source drops connections from GitHub-hosted runners but serves Taiwan
+    # (ADR-2026-12-23).
+    hosted_runner_reachable = False
     max_concurrency = 1
     refresh_files_on_sync = True
 
