@@ -4,6 +4,7 @@ import unittest
 from urllib.parse import parse_qs
 from unittest.mock import patch
 
+from app.models import SourceExamPage
 from app.providers.teacher_qual.client import (
     LISTING_URL,
     TeacherQualClient,
@@ -21,6 +22,8 @@ TEACHER_LISTING_HTML = """
   <option selected="selected" value=""></option>
   <option value="115">115</option>
   <option value="114">114</option>
+  <option value="1082">1082</option>
+  <option value="1081">1081</option>
   <option value="094">094</option>
 </select>
 <select name="ctl00$ContentPlaceHolder1$exid" id="ctl00_ContentPlaceHolder1_exid">
@@ -54,23 +57,15 @@ SAMPLE_ONLY_YEAR_HTML = """
 </table>
 """
 
-ORDER_SELECT_HTML = """
-<select name="ctl00$ContentPlaceHolder1$ddlOrder" id="ctl00_ContentPlaceHolder1_ddlOrder">
-  <option selected="selected" value=""></option>
-  <option value="1">第一次考試</option>
-  <option value="2">第二次考試</option>
-</select>
-"""
-
 
 class TeacherQualParserTests(unittest.TestCase):
     def test_individual_cells_keep_subject_role_and_format_together(self) -> None:
         html = '''
         <span id="ctl00_ContentPlaceHolder1_frmGrd_DataGrid_ctl02_frmGrd_sbid03">
           學習者發展與適性輔導<br>考&nbsp;&nbsp;題
-          <a href="ShowPicOut2.aspx?ASParam=q" title="下載pdf檔案">下載</a>
+          <a href="ShowPicOut2.aspx?ASParam=q" title="下載PDF檔案-115年度學習者發展與適性輔導考題">下載</a>
           <br>參考答案
-          <a href="ShowPicOut2.aspx?ASParam=a" title="下載pdf檔案">下載</a>
+          <a href="ShowPicOut2.aspx?ASParam=a" title="下載PDF檔案-115年度學習者發展與適性輔導參考答案">下載</a>
         </span>
         <span id="ctl00_ContentPlaceHolder1_frmGrd_DataGrid_ctl02_frmGrd_sbid04">
           課程教學與評量<br>考 題
@@ -102,7 +97,7 @@ class TeacherQualParserTests(unittest.TestCase):
         self.assertEqual([p.file_format for p in parse_paper_downloads(cell)], ["pdf", "doc"])
 
     def test_parse_available_years(self) -> None:
-        self.assertEqual(parse_available_years(TEACHER_LISTING_HTML), [2026, 2025, 2005])
+        self.assertEqual(parse_available_years(TEACHER_LISTING_HTML), [2026, 2025, 2019, 2005])
 
     def test_parse_subject_options(self) -> None:
         self.assertEqual(parse_subject_options(TEACHER_LISTING_HTML), [("10", "幼兒園師資類科"), ("99", "全部類科")])
@@ -129,7 +124,8 @@ class TeacherQualParserTests(unittest.TestCase):
         self.assertTrue(downloads[0].url.endswith("ASParam=y107"))
 
     def test_parse_order_options(self) -> None:
-        self.assertEqual(parse_order_options(ORDER_SELECT_HTML), [("1", "第一次考試"), ("2", "第二次考試")])
+        self.assertEqual(parse_order_options(TEACHER_LISTING_HTML, 108), [("1", "第一次考試"), ("2", "第二次考試")])
+        self.assertEqual(parse_order_options(TEACHER_LISTING_HTML, 115), [])
 
 
 class TeacherQualClientTests(unittest.TestCase):
@@ -150,7 +146,7 @@ class TeacherQualClientTests(unittest.TestCase):
         with patch("app.providers.teacher_qual.client.build_opener") as make_opener:
             opener = make_opener.return_value
             opener.open.return_value.__enter__.return_value.read.side_effect = [
-                body.encode() for body in responses
+                body.encode() for body in responses[:4]
             ]
             TeacherQualClient().category_listings(108, "2")
         make_opener.assert_called_once()
@@ -158,9 +154,8 @@ class TeacherQualClientTests(unittest.TestCase):
         self.assertIsNone(requests[0].data)
         forms = [parse_qs(request.data.decode(), keep_blank_values=True) for request in requests[1:]]
         self.assertEqual([form["__VIEWSTATE"][0] for form in forms],
-                         ["token-0", "token-1", "token-2", "token-3"])
-        self.assertEqual([form["ctl00$ContentPlaceHolder1$schyy"][0] for form in forms], ["108"] * 4)
-        self.assertTrue(all(form["ctl00$ContentPlaceHolder1$ddlOrder"] == ["2"] for form in forms[1:]))
+                         ["token-0", "token-1", "token-2"])
+        self.assertEqual([form["ctl00$ContentPlaceHolder1$schyy"][0] for form in forms], ["1082"] * 3)
         self.assertEqual([form["ctl00$ContentPlaceHolder1$exid"][0] for form in forms[-2:]], ["10", "99"])
 
     def test_all_category_traversal_preserves_distinct_same_named_selectors(self) -> None:
@@ -212,10 +207,29 @@ class TeacherQualClientTests(unittest.TestCase):
         self.assertEqual(len(page.papers), 1)
         self.assertEqual(page.papers[0].category_code, "115-10")
         self.assertEqual(set(page.papers[0].files), {"question", "answer"})
-        self.assertTrue(page.papers[0].files["answer"].endswith("ASParam=a"))
         self.assertEqual(page.attachments[0].file_type, "source_archive")
-        self.assertTrue(page.attachments[0].download_url_source.endswith("ASParam=all"))
         self.assertEqual(page.source_material.kind, "administered")
+
+    def test_files_keep_one_address_while_the_source_reissues_their_links(self) -> None:
+        def visit(token: str) -> tuple[SourceExamPage, list[str]]:
+            client = TeacherQualClient()
+            cell = f'''<span id="ctl00_ContentPlaceHolder1_frmGrd_DataGrid_ctl02_frmGrd_sbid03">
+            學習者發展與適性輔導<br>考題<a href="ShowPicOut2.aspx?ASParam={token}"
+            title="下載PDF檔案-115年度學習者發展與適性輔導考題"></a></span>'''
+            with patch.object(client, "category_listings", return_value=[
+                ("10", "幼兒園師資類科", TEACHER_LISTING_HTML + cell),
+                ("99", "全部類科", TEACHER_LISTING_HTML),
+            ]):
+                page = client.fetch_exam_page("teacher-qual-115", 2026)
+            fetched: list[str] = []
+            with patch.object(client, "_download_url", side_effect=fetched.append):
+                client.download_file(page.papers[0].files["question"])
+            return page, fetched
+
+        (first, first_links), (second, second_links) = visit("monday"), visit("tuesday")
+        self.assertEqual(first, second)
+        self.assertTrue(first_links[0].endswith("ASParam=monday"))
+        self.assertTrue(second_links[0].endswith("ASParam=tuesday"))
 
     def test_sample_collection_has_no_synthetic_exam_or_publication_year(self) -> None:
         material = listing_material(SAMPLE_ONLY_YEAR_HTML, 107)
@@ -227,8 +241,7 @@ class TeacherQualClientTests(unittest.TestCase):
 
     def test_discover_exams_splits_exam_order_when_source_requires_it(self) -> None:
         client = TeacherQualClient()
-        client.discover_available_years = lambda: [2019]  # type: ignore[method-assign]
-        client._year_selection_html = lambda year_roc: ORDER_SELECT_HTML  # type: ignore[method-assign]
+        client._fetch_text = lambda url: TEACHER_LISTING_HTML  # type: ignore[method-assign]
 
         exams = client.discover_exams(2019)
 
@@ -240,7 +253,7 @@ class TeacherQualClientTests(unittest.TestCase):
         cell = '''<span id="ctl00_ContentPlaceHolder1_frmGrd_DataGrid_ctl02_frmGrd_sbid01">
         國語文能力測驗<br>考題<a href="ShowPicOut2.aspx?ASParam=q"
         title="下載pdf檔案"></a></span>'''
-        html = TEACHER_LISTING_HTML.replace("115年試題及參考答案", "108年試題及參考答案")
+        html = TEACHER_LISTING_HTML.replace("115年試題及參考答案", "108年第2次試題及參考答案")
         with patch.object(client, "category_listings", return_value=[
             ("10", "幼兒園", html + cell), ("99", "全部類科", html)
         ]) as listings:

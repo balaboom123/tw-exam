@@ -796,6 +796,11 @@ complete individual question/answer coverage. The native kindergarten learner
 development answer is separately available although omitted from the ROC 115
 combined ZIP.
 
+The site issues a new encrypted download link on every visit, and earlier links
+stop working. Records therefore store a stable locator, `TEA03.aspx` with the
+year, category, subject, role and format; the client resolves it to the current
+link when it downloads. Do not store the encrypted links as source addresses.
+
 School routes and the special-education candidate groups are structured tracks
 and variants. They are not numerical qualification grades, and the two ROC 108
 sittings remain distinct events within cross-year identities. The source's

@@ -118,8 +118,9 @@ def parse_member_locator(url: str) -> tuple[str, ArchiveFallback]:
     if (
         parts.scheme != "https"
         or parts.netloc != "tqa.rcpet.edu.tw"
-        or parts.path != "/TEA_Exam/ShowPicOut2.aspx"
-        or not parse_qs(parts.query).get("ASParam")
+        # Records synced before stable locators carry the source's one-visit link.
+        or parts.path not in {"/TEA_Exam/TEA03.aspx", "/TEA_Exam/ShowPicOut2.aspx"}
+        or not parts.query
         or set(values) != {"archive-sha256", "zip-entry"}
         or any(len(items) != 1 for items in values.values())
     ):
