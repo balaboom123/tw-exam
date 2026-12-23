@@ -4,18 +4,36 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Sync commits are pushed with GITHUB_TOKEN, which starts no push run. Without
+  # this trigger a sync that breaks a catalog gate stays unnoticed until the
+  # next human change.
+  workflow_run:
+    types: [completed]
+    workflows:
+      - audit-recent
+      - sync-admissions
+      - sync-certifications
+      - sync-education
+      - sync-employment
+      - sync-full
+      - sync-hakka-cert
+      - sync-incremental
+      - sync-taisugar-recruit
+      - sync-teacher-recruit-central-alliance
+      - sync-tocfl-cert
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   changes:
     name: Select catalog gates
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -27,16 +45,23 @@ jobs:
           # The current commit and its parents cover normal pushes and PR
           # merge comparisons. Missing bases run every catalog gate instead.
           fetch-depth: 2
+          sparse-checkout: .github
 
       - name: Check changed paths
         id: scope
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
-        run: python3 .github/scripts/ci_scope.py --event "$EVENT_NAME" --base "$BASE_SHA"
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.workflow_run.head_sha || github.event.before || '' }}
+        run: |
+          if [ "$EVENT_NAME" = workflow_run ]; then
+            git fetch --quiet --depth=1 origin "$BASE_SHA" || true
+          fi
+          python3 .github/scripts/ci_scope.py --event "$EVENT_NAME" --base "$BASE_SHA"
 
   fast-python:
     name: Fast Python tests
+    # After a sync, the catalog job runs these tests itself.
+    if: ${{ github.event_name != 'workflow_run' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -64,7 +89,7 @@ jobs:
           uv run --frozen mypy app
 
       - name: Run fast Python tests
-        run: uv run --frozen python -m pytest -q -m "not repo_data"
+        run: uv run --frozen python -m pytest -q -m "not repo_data" -n 4 --dist worksteal
 
       - name: Validate documentation projections
         run: |
@@ -100,6 +125,11 @@ jobs:
       - name: Run catalog-data tests
         run: uv run --frozen python -m pytest -q -m repo_data
 
+      - name: Run the fast tests against synced data
+        # Many unmarked tests also read checked-in data, and no other job runs them after a sync.
+        if: ${{ github.event_name == 'workflow_run' }}
+        run: uv run --frozen python -m pytest -q -m "not repo_data" -n 4 --dist worksteal
+
       - name: Audit public catalog
         run: uv run --frozen python -m app audit-catalog --repo-root . --site-id default --strict --output .tmp/catalog-audit.json
 
@@ -127,11 +157,17 @@ jobs:
 
   frontend:
     name: Frontend test, lint, and build
+    if: ${{ github.event_name != 'workflow_run' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            data/sites/default
+            frontend
+            schemas
 
       - name: Set up Node
         uses: actions/setup-node@v7

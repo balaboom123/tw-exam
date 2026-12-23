@@ -116,7 +116,7 @@ def test_targeted_sync_restoration_failure_does_not_write_state_or_plan(tmp_path
                           url='https://example.test/old.pdf', message='unavailable')
     with (
         patch('app.cli.sync_exam_pages', return_value=([page], catalog, [])),
-        patch('app.cli.load_provider_state', return_value=([], catalog, [])),
+        patch('app.cli.load_provider_state', return_value=([], NormalizedCatalog(papers=[], review_queue=[]), [])),
         patch('app.cli.load_alias_rules', return_value=[]),
         patch('app.cli._download_affected_bundles'),
         patch('app.cli._restore_new_public_bundle_files', return_value=[failure]) as restore,

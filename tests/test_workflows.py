@@ -757,6 +757,9 @@ class WorkflowTests(unittest.TestCase):
             sorted(_workflow_run_workflows(workflow)),
             _data_writing_workflow_names(),
         )
+        # The catalog gates need the same reaction, for the same reason.
+        ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertEqual(sorted(_workflow_run_workflows(ci)), _data_writing_workflow_names())
 
     def test_pages_deploy_keeps_a_scheduled_backstop(self) -> None:
         workflow = (REPO_ROOT / ".github" / "workflows" / "deploy-pages.yml").read_text(encoding="utf-8")
@@ -1453,7 +1456,8 @@ class WorkflowHealthTest(unittest.TestCase):
         self.assertIn(".github/workflows/sync-incremental.yml", scheduled)
         self.assertIn(".github/workflows/audit-recent.yml", scheduled)
         self.assertNotIn(".github/workflows/sync-full.yml", scheduled)
-        self.assertNotIn(".github/workflows/ci.yml", scheduled)
+        # CI follows the scheduled syncs, so a data fault it finds is reported too.
+        self.assertIn(".github/workflows/ci.yml", scheduled)
 
     def test_scheduled_discovery_includes_disabled_but_excludes_removed_and_manual(self) -> None:
         module = _load_health_script()
@@ -1767,6 +1771,22 @@ class ProviderMatrixWorkflowTests(unittest.TestCase):
             checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
             self.assertEqual(checkout["with"]["ref"], "main")
             self.assertEqual(checkout["with"]["fetch-depth"], 0)
+
+    def test_unchanged_providers_skip_publication_only_where_their_dates_are_recorded(self) -> None:
+        self.assertIn("needs.sync.outputs.changed != 'false'", self.reusable["jobs"]["publish"]["if"])
+        self.assertIs(self.reusable["on"]["workflow_call"]["inputs"]["batch_dates"]["default"], False)
+        for filename, caller in self.callers.items():
+            with self.subTest(workflow=filename):
+                batched = caller["jobs"]["sync"]["with"].get("batch_dates", False)
+                self.assertEqual(batched, "schedule" in caller["on"])
+                self.assertEqual("dates" in caller["jobs"], batched)
+                if batched:
+                    dates = caller["jobs"]["dates"]
+                    self.assertEqual(dates["needs"], "sync")
+                    self.assertEqual(dates["if"], "${{ !cancelled() }}")
+        writer = self.workflows["_record-sync-dates.yml"]["jobs"]["record"]
+        self.assertEqual(writer["concurrency"]["group"], "site-publication-default")
+        self.assertFalse(writer["concurrency"]["cancel-in-progress"])
 
     def test_publication_uploads_before_committing_the_matching_site_state(self) -> None:
         steps = self.reusable["jobs"]["publish"]["steps"]

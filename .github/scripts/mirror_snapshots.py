@@ -21,6 +21,7 @@ import tarfile
 import tempfile
 import uuid
 from collections.abc import Callable, Iterable
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
 
@@ -107,76 +108,61 @@ def digest(path: Path) -> str:
 
 
 class ChunkWriter:
-    def __init__(
-        self, directory: Path, generation: str, limit: int, *, keep_chunks=True, on_chunk=None
-    ):
+    """Split a byte stream into files named by their own SHA-256."""
+
+    def __init__(self, directory: Path, limit: int, on_chunk=None):
         self.directory = directory
-        self.generation = generation
         self.limit = limit
-        self.stream = None
-        self.paths = []
-        self.chunks = []
-        self.current = None
-        self.checksum = None
-        self.keep_chunks = keep_chunks
         self.on_chunk = on_chunk
-        self.failure = None
+        self.chunks = []
+        self.stream = None
+        self.checksum = None
         self.size = 0
+        self.offset = 0
+
+    def tell(self) -> int:
+        return self.offset
 
     def write(self, data: bytes) -> int:
-        if self.failure is not None:
-            raise self.failure
         view = memoryview(data)
         written = len(view)
         while view:
-            if self.current is None or self.size == self.limit:
-                self._finish_chunk()
-                path = (
-                    self.directory / f"snapshot-{self.generation}.tar.gz.part{len(self.paths):04d}"
-                )
-                self.paths.append(path)
-                self.current = path
-                self.stream = path.open("wb") if self.keep_chunks else None
+            if self.stream is not None and self.size == self.limit:
+                self.cut()
+            if self.stream is None:
+                self.stream = (self.directory / "chunk.partial").open("wb")
                 self.checksum = hashlib.sha256()
                 self.size = 0
             length = min(len(view), self.limit - self.size)
-            if self.stream is not None:
-                self.stream.write(view[:length])
+            self.stream.write(view[:length])
             self.checksum.update(view[:length])
             self.size += length
             view = view[length:]
+        self.offset += written
         return written
 
-    def flush(self) -> None:
-        if self.stream is not None:
-            self.stream.flush()
-
-    def close(self) -> None:
-        if self.failure is not None:
-            self.abort()
+    def cut(self) -> None:
+        """End the current chunk, so what follows cannot change its name."""
+        if self.stream is None:
             return
-        self._finish_chunk()
+        self.stream.close()
+        partial = Path(self.stream.name)
+        self.stream = None
+        sha256 = self.checksum.hexdigest()
+        chunk = {"name": chunk_name(sha256), "size": self.size, "sha256": sha256}
+        path = partial.replace(self.directory / chunk["name"])
+        self.chunks.append(chunk)
+        if self.on_chunk is not None:
+            self.on_chunk(path, chunk)
 
     def abort(self) -> None:
         if self.stream is not None:
             self.stream.close()
-        self.current = self.stream = None
+            self.stream = None
 
-    def _finish_chunk(self) -> None:
-        if self.current is None:
-            return
-        if self.stream is not None:
-            self.stream.close()
-        path = self.current
-        chunk = {"name": path.name, "size": self.size, "sha256": self.checksum.hexdigest()}
-        self.current = self.stream = None
-        self.chunks.append(chunk)
-        if self.on_chunk is not None:
-            try:
-                self.on_chunk(path, chunk)
-            except Exception as exc:
-                self.failure = exc
-                raise
+
+def chunk_name(sha256: str) -> str:
+    return f"chunk-{sha256}.tar"
 
 
 class ChunkReader(io.RawIOBase):
@@ -217,9 +203,14 @@ def pack(
     output: Path,
     *,
     chunk_bytes: int = CHUNK_BYTES,
-    keep_chunks: bool = True,
     on_chunk: Callable[[Path, dict], None] | None = None,
 ) -> Path:
+    """Write one tar stream, cut wherever the top-level folder changes.
+
+    The folders are exam years for most providers. A year that did not change
+    yields the same chunk again, which the caller need not store twice. The
+    payloads are PDFs and ZIPs, so compressing them costs minutes and saves 2-4%.
+    """
     get_provider(provider)
     checked_generation(generation)
     if not 0 < chunk_bytes <= CHUNK_BYTES:
@@ -230,49 +221,50 @@ def pack(
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError("Snapshot output directory must be empty")
-    writer = ChunkWriter(
-        output, generation, chunk_bytes, keep_chunks=keep_chunks, on_chunk=on_chunk
-    )
+    writer = ChunkWriter(output, chunk_bytes, on_chunk)
     count = total = payload_bytes = 0
     inodes = {}
+    folder = None
     try:
-        with gzip.GzipFile(
-            filename="", mode="wb", fileobj=writer, compresslevel=1, mtime=0
-        ) as compressed:
-            with tarfile.open(fileobj=compressed, mode="w|") as archive:
-                for path in source_files(source):
-                    metadata = path.stat()
-                    if not stat.S_ISREG(metadata.st_mode):
-                        raise ValueError(f"Mirror contains a non-regular file: {path}")
-                    info = tarfile.TarInfo(path.relative_to(source).as_posix())
-                    info.size = metadata.st_size
-                    info.mode = 0o644
-                    inode = (metadata.st_dev, metadata.st_ino)
-                    if metadata.st_nlink > 1 and inode in inodes:
-                        info.type = tarfile.LNKTYPE
-                        info.linkname = inodes[inode]
-                        info.size = 0
-                        archive.addfile(info)
-                    else:
-                        if metadata.st_nlink > 1:
-                            inodes[inode] = info.name
-                        with path.open("rb") as stream:
-                            archive.addfile(info, stream)
-                        payload_bytes += metadata.st_size
-                    count += 1
-                    total += metadata.st_size
+        with tarfile.open(fileobj=writer, mode="w") as archive:
+            for path in source_files(source):
+                metadata = path.stat()
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise ValueError(f"Mirror contains a non-regular file: {path}")
+                relative = path.relative_to(source)
+                if (top := relative.parts[:-1][:1]) != folder:
+                    writer.cut()
+                    folder = top
+                info = tarfile.TarInfo(relative.as_posix())
+                info.size = metadata.st_size
+                info.mode = 0o644
+                inode = (metadata.st_dev, metadata.st_ino)
+                if metadata.st_nlink > 1 and inode in inodes:
+                    info.type = tarfile.LNKTYPE
+                    info.linkname = inodes[inode]
+                    info.size = 0
+                    archive.addfile(info)
+                else:
+                    if metadata.st_nlink > 1:
+                        inodes[inode] = info.name
+                    with path.open("rb") as stream:
+                        archive.addfile(info, stream)
+                    payload_bytes += metadata.st_size
+                count += 1
+                total += metadata.st_size
+            # The end marker is padded to the whole stream's length: keep it apart.
+            writer.cut()
+        writer.cut()
     except BaseException:
         writer.abort()
         raise
-    finally:
-        writer.close()
     if not count:
         raise ValueError("Refusing to replace a snapshot with an empty mirror")
     manifest = {
-        "version": 2,
+        "version": 3,
         "provider_id": provider,
         "generation": generation,
-        "format": "tar.gz",
+        "format": "tar",
         "created_at": datetime.now(UTC).isoformat(),
         "file_count": count,
         "unpacked_bytes": total,
@@ -291,17 +283,17 @@ def load_manifest(path: Path, provider: str, generation: str) -> dict:
         raise ValueError("Invalid mirror snapshot manifest")
     if (
         type(payload.get("version")) is not int
-        or payload.get("version") not in (1, 2)
+        or payload.get("version") not in (1, 2, 3)
         or payload.get("provider_id") != provider
         or payload.get("generation") != generation
-        or payload.get("format") != "tar.gz"
+        or payload.get("format") != ("tar" if payload["version"] == 3 else "tar.gz")
     ):
         raise ValueError("Mirror snapshot manifest has a different owner, generation, or format")
     for key in ("file_count", "unpacked_bytes"):
         if type(payload.get(key)) is not int or payload[key] < (1 if key == "file_count" else 0):
             raise ValueError(f"Invalid mirror snapshot {key}")
     chunks = payload.get("chunks")
-    if payload["version"] == 2 and (
+    if payload["version"] >= 2 and (
         type(payload.get("payload_bytes")) is not int
         or not 0 <= payload["payload_bytes"] <= payload["unpacked_bytes"]
     ):
@@ -312,7 +304,12 @@ def load_manifest(path: Path, provider: str, generation: str) -> dict:
         if not isinstance(chunk, dict):
             raise ValueError("Invalid mirror snapshot chunk")
         if (
-            chunk.get("name") != f"snapshot-{generation}.tar.gz.part{index:04d}"
+            chunk.get("name")
+            != (
+                chunk_name(str(chunk.get("sha256", "")))
+                if payload["version"] == 3
+                else f"snapshot-{generation}.tar.gz.part{index:04d}"
+            )
             or type(chunk.get("size")) is not int
             or not 0 < chunk["size"] <= CHUNK_BYTES
             or not re.fullmatch(r"[0-9a-f]{64}", str(chunk.get("sha256", "")))
@@ -365,12 +362,16 @@ def unpack(
         stage = Path(temporary) / provider
         stage.mkdir()
         with io.BufferedReader(ChunkReader(paths)) as stream:
-            with gzip.GzipFile(fileobj=stream, mode="rb") as compressed:
-                with tarfile.open(fileobj=compressed, mode="r|") as archive:
+            with (
+                nullcontext(stream)
+                if manifest["version"] == 3
+                else gzip.GzipFile(fileobj=stream, mode="rb")
+            ) as content:
+                with tarfile.open(fileobj=content, mode="r|") as archive:
                     for member in archive:
                         name = PurePosixPath(member.name)
                         if (
-                            not (member.isfile() or (manifest["version"] == 2 and member.islnk()))
+                            not (member.isfile() or (manifest["version"] >= 2 and member.islnk()))
                             or name.is_absolute()
                             or ".." in name.parts
                             or not name.parts
@@ -399,12 +400,12 @@ def unpack(
                             shutil.copyfileobj(incoming, output, BLOCK_BYTES)
                         regular_files[member.name] = target
                         payload_bytes += member.size
-                # Read through the trailer so gzip CRC/truncation errors are surfaced.
-                while compressed.read(BLOCK_BYTES):
+                # Read to the end so truncation and older gzip CRC errors are surfaced.
+                while content.read(BLOCK_BYTES):
                     pass
         if count != manifest["file_count"] or total != manifest["unpacked_bytes"]:
             raise ValueError("Mirror snapshot is missing declared files or bytes")
-        if manifest["version"] == 2 and payload_bytes != manifest["payload_bytes"]:
+        if manifest["version"] >= 2 and payload_bytes != manifest["payload_bytes"]:
             raise ValueError("Mirror snapshot payload bytes disagree with its manifest")
         if destination.exists():
             destination.rmdir()
@@ -492,13 +493,27 @@ def _uploaded_at(asset: dict) -> datetime | None:
         return None
 
 
+def _referenced_chunks(repository: str, provider: str, generations: set[str]) -> set[str]:
+    with tempfile.TemporaryDirectory() as temporary:
+        return {
+            chunk["name"]
+            for generation in generations
+            for chunk in load_manifest(
+                download(repository, provider, f"snapshot-{generation}.json", Path(temporary)),
+                provider,
+                generation,
+            )["chunks"]
+        }
+
+
 def prune_generations(
-    repository: str, release_id: int, keep: set[str], *, now: datetime | None = None
+    repository: str, provider: str, release_id: int, keep: set[str], *, now: datetime | None = None
 ) -> list[str]:
     """Delete snapshot assets of superseded generations; return their names.
 
     Keeps the generations in ``keep`` (current and previous) and every
-    generation uploaded within RECENT_GENERATION_DAYS. Runs only after the new
+    generation uploaded within RECENT_GENERATION_DAYS, with every chunk their
+    manifests name; generations share unchanged chunks. Runs only after the new
     pointer is committed. A failed listing or delete is reported and skipped:
     the new snapshot is already durable, and the next save retries.
     """
@@ -509,26 +524,49 @@ def prune_generations(
     except (subprocess.CalledProcessError, json.JSONDecodeError) as exc:
         print(f"Could not list snapshot assets for pruning: {exc}", file=sys.stderr)
         return []
+
+    def recent(asset: dict) -> bool:
+        # An asset without a readable upload time counts as recent.
+        uploaded = _uploaded_at(asset)
+        return uploaded is None or uploaded > cutoff
+
     generations: dict[str, list[dict]] = {}
+    chunks = []
     for asset in inventory:
+        if re.fullmatch(r"chunk-[0-9a-f]{64}\.tar", str(asset.get("name", ""))):
+            chunks.append(asset)
+            continue
         match = re.fullmatch(
             r"snapshot-([^.]+)\.(?:json|tar\.gz\.part[0-9]{4})", str(asset.get("name", ""))
         )
         if match:
             generations.setdefault(match[1], []).append(asset)
+    kept = {
+        generation
+        for generation, group in generations.items()
+        if generation in keep or any(recent(asset) for asset in group)
+    }
+    expired = [
+        asset
+        for generation, group in sorted(generations.items())
+        if generation not in kept
+        for asset in group
+    ]
+    if any(not recent(asset) for asset in chunks):
+        try:
+            referenced = _referenced_chunks(repository, provider, kept)
+        except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+            print(f"Could not read kept manifests; chunks stay: {exc}", file=sys.stderr)
+        else:
+            expired += [a for a in chunks if a["name"] not in referenced and not recent(a)]
     removed = []
-    for generation, group in sorted(generations.items()):
-        uploaded = [_uploaded_at(asset) for asset in group]
-        # An asset without a readable upload time counts as recent.
-        if generation in keep or any(time is None or time > cutoff for time in uploaded):
+    for asset in expired:
+        try:
+            gh("api", "--method", "DELETE", f"repos/{repository}/releases/assets/{asset['id']}")
+        except subprocess.CalledProcessError as exc:
+            print(f"Could not prune {asset['name']}: {exc}", file=sys.stderr)
             continue
-        for asset in group:
-            try:
-                gh("api", "--method", "DELETE", f"repos/{repository}/releases/assets/{asset['id']}")
-            except subprocess.CalledProcessError as exc:
-                print(f"Could not prune {asset['name']}: {exc}", file=sys.stderr)
-                continue
-            removed.append(asset["name"])
+        removed.append(asset["name"])
     return removed
 
 
@@ -560,7 +598,7 @@ def restore(
             raise ValueError("Mirror snapshot manifest checksum mismatch")
         manifest = load_manifest(path, provider, generation)
         required = (
-            (manifest["payload_bytes"] if manifest["version"] == 2 else manifest["unpacked_bytes"])
+            (manifest["payload_bytes"] if manifest["version"] >= 2 else manifest["unpacked_bytes"])
             + max(c["size"] for c in manifest["chunks"])
             + manifest["file_count"] * 4096
         )
@@ -608,17 +646,6 @@ def save(root: Path, repository: str, provider: str, generation: str) -> dict:
     root.joinpath(".tmp").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mirror-upload-", dir=root / ".tmp") as temporary:
         directory = Path(temporary)
-        # Hash a deterministic archive without storing compressed bytes. Usually
-        # the mirror is unchanged and no second pass or upload is needed.
-        probe_path = pack(
-            root,
-            provider,
-            generation,
-            directory / "probe",
-            chunk_bytes=CHUNK_BYTES,
-            keep_chunks=False,
-        )
-        manifest = load_manifest(probe_path, provider, generation)
         remote = release(repository, provider, allow_missing=True)
         if remote is None:
             gh(
@@ -651,69 +678,54 @@ def save(root: Path, repository: str, provider: str, generation: str) -> dict:
             if digest(previous_path) != previous["manifest_sha256"]:
                 raise ValueError("Committed mirror manifest checksum mismatch")
             old = load_manifest(previous_path, provider, previous["generation"])
-            if (
-                old["file_count"] == manifest["file_count"]
-                and old["unpacked_bytes"] == manifest["unpacked_bytes"]
-                and [(c["size"], c["sha256"]) for c in old["chunks"]]
-                == [(c["size"], c["sha256"]) for c in manifest["chunks"]]
-            ):
-                if any(
-                    existing.get(c["name"], {}).get("digest") != f"sha256:{c['sha256']}"
-                    for c in old["chunks"]
-                ):
-                    raise ValueError("Committed mirror snapshot is missing verified chunks")
-                print(f"Reused unchanged {provider} snapshot {previous['generation']}")
-                write_origin(root, provider, previous, manifest)
-                return previous
-        expected = {c["name"]: c for c in manifest["chunks"]}
-        names = [*expected, probe_path.name]
-        if len(inventory) + sum(name not in existing for name in names) > 1000:
-            raise ValueError(
-                "Mirror release asset limit reached; remove expired generations before retrying"
-            )
 
         def upload(path, checksum):
-            if path.name in existing:
-                if existing[path.name].get("digest") != f"sha256:{checksum}":
-                    raise ValueError(
-                        "A different snapshot already uses this generation; choose a new generation"
-                    )
+            if existing.get(path.name, {}).get("digest") == f"sha256:{checksum}":
                 return
-            gh("release", "upload", f"mirror-{provider}", str(path), "--repo", repository)
+            if len(existing) >= 1000:
+                raise ValueError(
+                    "Mirror release asset limit reached; remove expired generations before retrying"
+                )
+            # Replaces only what an interrupted upload left under this checksum's name.
+            clobber = ["--clobber"] if path.name in existing else []
+            gh("release", "upload", f"mirror-{provider}", str(path), "--repo", repository, *clobber)
+            existing[path.name] = {"name": path.name, "digest": f"sha256:{checksum}"}
 
-        def upload_chunk(path, chunk):
-            if expected.get(path.name) != chunk:
-                raise ValueError("Mirror changed while packing; snapshot pointer was preserved")
+        def store_chunk(path, chunk):
             upload(path, chunk["sha256"])
             path.unlink()
 
-        # Changed mirrors get a second compression pass. Upload and discard each
-        # verified completed chunk before writing the next one, bounding staging.
+        # One pass: a chunk the release already holds is hashed, not uploaded.
         manifest_path = pack(
             root,
             provider,
             generation,
             directory / "payload",
             chunk_bytes=CHUNK_BYTES,
-            on_chunk=upload_chunk,
+            on_chunk=store_chunk,
         )
-        packed = load_manifest(manifest_path, provider, generation)
-        if any(
-            packed[key] != manifest[key]
-            for key in ("file_count", "unpacked_bytes", "payload_bytes", "chunks")
-        ):
-            raise ValueError("Mirror changed while packing; snapshot pointer was preserved")
-        manifest = packed
-        manifest_checksum = digest(manifest_path)
-        upload(manifest_path, manifest_checksum)
+        manifest = load_manifest(manifest_path, provider, generation)
+        unchanged = previous is not None and manifest["chunks"] == old["chunks"]
+        if not unchanged:
+            if manifest_path.name in existing:
+                raise ValueError(
+                    "A different snapshot already uses this generation; choose a new generation"
+                )
+            manifest_checksum = digest(manifest_path)
+            upload(manifest_path, manifest_checksum)
         uploaded = {asset["name"]: asset for asset in assets(repository, remote["id"])}
         checksums = {c["name"]: c["sha256"] for c in manifest["chunks"]}
-        checksums[manifest_path.name] = manifest_checksum
+        if not unchanged:
+            checksums[manifest_path.name] = manifest_checksum
         if any(
             uploaded.get(name, {}).get("digest") != f"sha256:{checksum}"
             for name, checksum in checksums.items()
         ):
             raise ValueError("GitHub has not confirmed every uploaded snapshot digest")
+        if unchanged:
+            print(f"Reused unchanged {provider} snapshot {previous['generation']}")
+            write_origin(root, provider, previous, manifest)
+            return previous
         pointer = {
             "version": 1,
             "provider_id": provider,
@@ -737,7 +749,7 @@ def save(root: Path, repository: str, provider: str, generation: str) -> dict:
         )
         write_origin(root, provider, pointer, manifest)
         keep = {generation} | ({previous["generation"]} if previous else set())
-        removed = prune_generations(repository, remote["id"], keep)
+        removed = prune_generations(repository, provider, remote["id"], keep)
         if removed:
             print(f"Pruned {len(removed)} assets of superseded {provider} generations")
     print(

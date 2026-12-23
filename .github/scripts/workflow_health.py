@@ -16,7 +16,10 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
+from itertools import islice
 from pathlib import Path
 from statistics import median
 
@@ -249,7 +252,8 @@ def _scheduled_workflow_paths() -> dict[str, int]:
         if path.name == SELF_WORKFLOW:
             continue
         text = path.read_text(encoding="utf-8")
-        if "\n  schedule:\n" in text:
+        # CI has no schedule of its own; it follows the scheduled syncs.
+        if "\n  schedule:\n" in text or "\n  workflow_run:\n" in text:
             paths[f".github/workflows/{path.name}"] = _interval_days(text)
     return paths
 
@@ -384,14 +388,14 @@ def _slow_run(repository: str, workflow_id: int, run: dict) -> tuple[float, floa
     duration = _duration_minutes(repository, run)
     if duration is None:
         return None
-    previous = []
-    for previous_run in _complete_scope_runs(repository, workflow_id, "success"):
-        if previous_run.get("id") == run.get("id"):
-            continue
-        if (minutes := _duration_minutes(repository, previous_run)) is not None:
-            previous.append(minutes)
-        if len(previous) == 10:
-            break
+    earlier = (
+        previous_run
+        for previous_run in _complete_scope_runs(repository, workflow_id, "success")
+        if previous_run.get("id") != run.get("id")
+    )
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        durations = pool.map(partial(_duration_minutes, repository), islice(earlier, 10))
+        previous = [minutes for minutes in durations if minutes is not None]
     if len(previous) < 3:
         return None
     baseline = median(previous)

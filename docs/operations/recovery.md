@@ -231,13 +231,13 @@ Restore into an empty provider directory:
 uv run python .github/scripts/mirror_snapshots.py restore --provider <provider_id> --repository <owner>/<repo>
 ```
 
-The helper streams a gzip archive into chunks below GitHub's asset size limit.
-It first hashes the archive without staging its compressed bytes. Changed
-mirrors get a second pass that uploads and discards one completed chunk at a
-time; a source change between passes stops publication of the snapshot pointer.
-It verifies uploaded digests before atomically advancing the release metadata
+The helper streams an uncompressed tar archive into chunks below GitHub's asset
+size limit, starting a new chunk whenever the provider's top-level folder
+changes. Each chunk is named by its SHA-256. One pass uploads the chunks that the
+release lacks and discards each one before starting the next. It verifies uploaded digests before atomically advancing the release metadata
 pointer. An unchanged archive reuses its existing generation. Existing snapshots
-and their chunks are immutable; a different upload needs a new generation.
+and their chunks are immutable; a different upload needs a new generation. Only a
+chunk left incomplete by an interrupted upload is replaced, under the same name.
 An interrupted upload cannot replace the last committed pointer. If the first
 upload stops before any pointer is committed, Actions hydration recognizes the
 initial upload marker and resumes through the retained cache or source bootstrap.
@@ -246,10 +246,10 @@ Other malformed pointers still stop recovery.
 Restore checks the manifest digest, provider, generation, chunk hashes and sizes,
 archive paths, file types, and declared file inventory before installing the
 provider tree. It preserves other providers and refuses to overwrite a nonempty
-provider mirror during operator restores. Snapshot format v2 preserves hard-linked source payloads as
+provider mirror during operator restores. Snapshot formats v2 and v3 preserve hard-linked source payloads as
 links to earlier regular members within the same provider archive. Restore
 validates those targets and retains shared storage; symlinks, forward links,
-and link chains are rejected. Older v1 archives remain readable. The derived
+and link chains are rejected. Older v1 and v2 gzip archives remain readable. The derived
 root dedupe index is discarded after restore.
 
 Sync workflows use `hydrate` inside their Actions workspace before acquisition.
@@ -296,16 +296,16 @@ matrix workflow with
 the default `all` and scheduled runs retain their full matrix.
 Verify a durable snapshot before deliberately evicting that provider's cache.
 
-The helper never deletes remote snapshots. Before removing old generations,
-check that no retained publication artifact or pending job needs them. Interrupted
-uploads may leave unreferenced chunks; diagnose those before manual cleanup.
+After a save commits its pointer, the helper deletes expired generations and any
+chunk older than 7 days that no kept manifest names. Before removing anything by
+hand, check that no retained publication artifact or pending job needs it.
 The release asset cap is checked before uploading additional files. Backup
-staging uses at most one compressed chunk plus small manifests. Restore
+staging uses at most one chunk plus small manifests. Restore
 verifies and discards each downloaded chunk as it is consumed, then installs
 the complete provider tree atomically. Its preflight requires free space for
-the unique payload bytes, one compressed chunk, and filesystem overhead;
+the unique payload bytes, one chunk, and filesystem overhead;
 large providers still need a runner or local machine with enough room for
-their restored files. Deploy the v2 reader before seeding v2 snapshots;
+their restored files. Deploy the v3 reader before saving v3 snapshots;
 older code rejects that format.
 
 The manual `verify-mirror-recovery.yml` workflow restores a selected provider

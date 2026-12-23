@@ -16,9 +16,11 @@ Scheduled non-MOEX providers use matrix callers grouped by source topic. Each ca
 
 `_sync-provider.yml` separates sync from publication. The sync job restores the latest mirror cache by provider prefix, saves a fresh run-specific cache after an attempted sync, and retains provider state and its publish plan as an artifact. Its summary records event and paper count changes, unresolved failures, mirrored bytes, and elapsed sync time. Failed public syncs cannot enter publication; provider-only failures may reach the commit guard for diagnosis.
 
+In the scheduled groups, a provider whose sync changed only its dates skips publication. `_record-sync-dates.yml` runs once after the group, commits those dates together, and refreshes the site feed. It leaves out a provider whose committed state changed after its sync started ([decision](../decisions/ADR-2026-12-23-incremental-ci.md)).
+
 Publication jobs and the MOEX writers share a queued concurrency group. Each writer checks out current `main` when it starts. Before applying a provider snapshot, publication compares that provider's committed state with the sync baseline and refuses to overwrite a newer provider update. It preserves changes from other providers, restores the exact sync mirror cache, and downloads affected existing ZIPs using current site assignments. Provider and site state are committed together only after release upload succeeds. Provider-only commits stage no site paths.
 
-Artifact and cache names are carried as sync outputs so a publication-only retry uses the original inputs. Public `mirror-<provider_id>` prereleases provide durable provider recovery where the adapter permits them; Actions cache remains a warm layer. A cache miss during sync restores the latest verified snapshot; an absent Release permits source bootstrap. An exact cache miss during publication restores only the generation and manifest checksum saved by that sync. Missing or corrupt durable inputs stop publication. Attempted syncs save their mirror even when source acquisition fails. After committing a new pointer, the backup helper keeps the current and previous generations plus any generation uploaded in the last 7 days, which a pinned publication retry may still restore, and deletes older assets ([decision](../decisions/ADR-2026-11-08-mirror-snapshot-retention.md)). Sync jobs have write permission for permitted backup uploads. Pages reacts to caller completion, with its existing concurrency control and daily backstop.
+Artifact and cache names are carried as sync outputs so a publication-only retry uses the original inputs. Public `mirror-<provider_id>` prereleases provide durable provider recovery where the adapter permits them; Actions cache remains a warm layer. A cache miss during sync restores the latest verified snapshot; an absent Release permits source bootstrap. An exact cache miss during publication restores only the generation and manifest checksum saved by that sync. Missing or corrupt durable inputs stop publication. Attempted syncs save their mirror even when source acquisition fails. After committing a new pointer, the backup helper keeps the current and previous generations plus any generation uploaded in the last 7 days, which a pinned publication retry may still restore, with every chunk their manifests name, and deletes older assets ([decision](../decisions/ADR-2026-11-08-mirror-snapshot-retention.md)). Sync jobs have write permission for permitted backup uploads. Pages reacts to caller completion, with its existing concurrency control and daily backstop.
 
 GEPT and CPC continue scheduled acquisition with cache-only recovery while their
 adapters prohibit public mirror snapshots. Their publication holds remain
@@ -61,7 +63,8 @@ and refuses event or paper counts below the reviewed `local_state` floor in
 `catalog/source-inventory.json`. The publication preflight rejects unresolved
 sync failures, discovery-manifest drift, and provider/site eligibility drift.
 This is required because pushes made with `GITHUB_TOKEN` do not start the
-normal push CI workflow. Source growth is allowed only while the resulting
+normal push CI workflow; CI's catalog job runs after the sync workflow completes
+instead. Source growth is allowed only while the resulting
 tree remains deployable. A genuine reviewed removal requires updating the
 inventory floor; a transiently incomplete sync must be rerun.
 
@@ -72,13 +75,13 @@ its release upload succeeds. The failed Actions run and, for scheduled
 workflows, its single workflow-health issue retain the operational evidence
 while the last deployable provider state stays checked in. Pages deploys after
 completed sync runs, including runs with failed matrix legs; cancelled runs are
-skipped. The daily Pages backstop also rebuilds and deploys the current site
-feed. CI and the generated-state commit guard own the Python and catalog gates.
+skipped. The daily Pages backstop deploys the current site feed. Any Pages run
+except a manual one stops early when its commit is already live. CI and the generated-state commit guard own the Python and catalog gates.
 
 ## Health reporting
 
-`workflow-health` runs once daily. It inspects each active scheduled workflow's
-latest run and keeps one labelled issue for a failure, timeout, or cancellation
+`workflow-health` runs once daily. It inspects the latest run of CI and each
+active scheduled workflow and keeps one labelled issue for a failure, timeout, or cancellation
 that lasted at least the workflow's largest configured timeout, including matrix budgets. Short cancellations from
 superseded Pages deployments are ignored. A later success closes a failure
 issue; repeated failures do not add notification comments. A new failure replaces

@@ -46,9 +46,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changed:
+    name: Compare with the live deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      deployments: read
+    outputs:
+      deploy: ${{ steps.live.outputs.deploy }}
+    steps:
+      - name: Check whether this commit is already live
+        id: live
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENTS: repos/${{ github.repository }}/deployments
+        run: |
+          deploy=true
+          # Any lookup problem deploys. A manual run always does.
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] \
+            && read -r id sha < <(gh api "$DEPLOYMENTS?environment=github-pages&per_page=1" --jq '.[0] | "\(.id) \(.sha)"') \
+            && [ "$sha" = "$GITHUB_SHA" ] \
+            && [ "$(gh api "$DEPLOYMENTS/$id/statuses?per_page=1" --jq '.[0].state')" = success ]; then
+            deploy=false
+          fi
+          echo "deploy=$deploy" | tee -a "$GITHUB_OUTPUT"
+
   deploy:
+    needs: changed
     # Deploy current main after completed callers, including callers with failed matrix legs.
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled' }}
+    if: ${{ needs.changed.outputs.deploy == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -57,6 +83,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github
+            data/sites/default
+            frontend
+            schemas
       - name: Validate shell scripts and whitespace
         run: |
           bash -n .github/scripts/*.sh

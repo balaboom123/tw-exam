@@ -45,6 +45,8 @@ uv run python scripts/validate_docs.py --check
 | [`decisions/ADR-2026-11-08-overdue-quarantine-dispositions.md`](decisions/ADR-2026-11-08-overdue-quarantine-dispositions.md) | ADR-2026-11-08: dispositions for the overdue publication quarantines |
 | [`decisions/ADR-2026-11-09-local-sync-for-blocked-sources.md`](decisions/ADR-2026-11-09-local-sync-for-blocked-sources.md) | ADR-2026-11-09: sync sources that block hosted runners from the maintainer's machine |
 | [`decisions/ADR-2026-11-09-tocfl-manual-sync.md`](decisions/ADR-2026-11-09-tocfl-manual-sync.md) | ADR-2026-11-09: sync TOCFL manually from the local mirror |
+| [`decisions/ADR-2026-12-23-incremental-ci.md`](decisions/ADR-2026-12-23-incremental-ci.md) | ADR-2026-12-23: publish, back up and check only what a sync changed |
+| [`decisions/ADR-2026-12-23-post-recruit-local-sync.md`](decisions/ADR-2026-12-23-post-recruit-local-sync.md) | ADR-2026-12-23: sync post_recruit from the maintainer's machine |
 | [`operations/catalog-audit.md`](operations/catalog-audit.md) | Catalog audit |
 | [`operations/ci-cd-and-release.md`](operations/ci-cd-and-release.md) | CI/CD and release |
 | [`operations/commands.md`](operations/commands.md) | Command reference |

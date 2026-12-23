@@ -25,6 +25,11 @@ on:
         # false keeps a provider's mirror out of public Release storage.
         type: boolean
         default: true
+      batch_dates:
+        # true leaves an unchanged provider's sync dates to the caller's
+        # _record-sync-dates job instead of running a publication for them.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,6 +49,7 @@ jobs:
     outputs:
       base: ${{ steps.baseline.outputs.sha }}
       snapshot: ${{ steps.snapshot.outcome == 'success' }}
+      changed: ${{ steps.changes.outputs.changed }}
       artifact_name: ${{ steps.baseline.outputs.artifact_name }}
       cache_key: ${{ steps.baseline.outputs.cache_key }}
       mirror_generation: ${{ steps.durable.outputs.generation }}
@@ -53,7 +59,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          sparse-checkout: |
+            .github
+            app
+            catalog
+            data/providers/${{ inputs.provider_id }}
+            data/sites
+            schemas
+            scripts
 
       - uses: actions/setup-python@v7
         with:
@@ -116,6 +129,21 @@ jobs:
           path: |
             data/providers/${{ inputs.provider_id }}
             .tmp/site-publish-plan.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Detect content changes
+        id: changes
+        if: ${{ steps.sync.outcome == 'success' && inputs.batch_dates }}
+        run: python .github/scripts/sync_dates.py record --provider "$PROVIDER_ID"
+
+      - name: Hand over the dates of an unchanged provider
+        if: ${{ steps.changes.outputs.changed == 'false' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sync-dates-${{ inputs.provider_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/sync-dates.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -184,7 +212,7 @@ jobs:
     needs: sync
     # A failed public sync cannot publish. Provider-only failures still reach
     # the commit guard for diagnosis; it refuses unresolved partial state.
-    if: ${{ !cancelled() && needs.sync.outputs.snapshot == 'true' && (needs.sync.result == 'success' || !inputs.publish) }}
+    if: ${{ !cancelled() && needs.sync.outputs.snapshot == 'true' && needs.sync.outputs.changed != 'false' && (needs.sync.result == 'success' || !inputs.publish) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

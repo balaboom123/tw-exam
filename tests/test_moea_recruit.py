@@ -631,7 +631,7 @@ def test_ambiguous_event_preserves_current_state_and_allows_other_events(tmp_pat
     )
     assert merged_pages == previous_pages
     assert merged.papers == original.papers
-    assert affected == {paper.bundle_id for paper in incoming.papers}
+    assert affected == set()  # The other event was read again, unchanged.
     assert mirror_hashes() == before
 
 
