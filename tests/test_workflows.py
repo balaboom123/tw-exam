@@ -1656,7 +1656,8 @@ class ProviderMatrixWorkflowTests(unittest.TestCase):
         }
         self.assertEqual(
             local_only,
-            {"moea_recruit", "sfi_cert", "taipower_recruit", "teacher_recruit_kaohsiung", "wdasec_skill"},
+            {"moea_recruit", "post_recruit", "sfi_cert", "taipower_recruit",
+             "teacher_recruit_kaohsiung", "wdasec_skill"},
         )
         self.assertEqual(set(providers), set(_PROVIDER_FACTORIES) - local_only)
 
