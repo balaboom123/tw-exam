@@ -207,11 +207,11 @@ def test_catalog_contract_and_all_distinct_sample_identities():
         json.loads(tqc_evidence_path(ROOT).read_text())
     )
     catalog = tqc_identity_catalog()
-    assert len(catalog.facts) == 44
+    assert len(catalog.facts) == 45
     identities = [classify(fact.title) for fact in catalog.facts]
-    assert len({identity.bundle_id for identity in identities}) == 44
+    assert len({identity.bundle_id for identity in identities}) == 45
     assert len({identity.track_id for identity in identities}) == 25
-    assert sum(identity.level_id == "tqc-professional" for identity in identities) == 30
+    assert sum(identity.level_id == "tqc-professional" for identity in identities) == 31
     assert sum(identity.level_id == "tqc-input-performance-grades" for identity in identities) == 14
 
 
@@ -259,4 +259,4 @@ def test_native_evidence_gate_checks_original_bytes_when_requested(tmp_path):
 
 @pytest.mark.repo_data
 def test_all_tqc_native_evidence_matches_retained_provider_anchors():
-    assert validate_tqc_identity_evidence(ROOT) == 44
+    assert validate_tqc_identity_evidence(ROOT) == 45

@@ -47394,6 +47394,24 @@
     },
     {
       "release_tag": "default-bundles-v2-002",
+      "storage_key": "bundles/sites/default/tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-edition-2-material-sample--0a8153d448f0.zip",
+      "asset_name": "tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-edition-2-material-sample--0a8153d448f0.zip",
+      "checksum": "234c386e63d92b6576c6d64e6720b6d0ca959c693f7f853c6cf17ba62c280dcd",
+      "bundle_id": "tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-edition-2-material-sample",
+      "domain_id": "certification",
+      "exam_family_id": "skill-certification",
+      "exam_series_id": "tqc-skills-certification",
+      "level_id": "tqc-professional",
+      "track_id": "tqc-generative-ai",
+      "variant_ids": [
+        "edition-2",
+        "material-sample"
+      ],
+      "stage_id": "not-applicable",
+      "bundle_policy_id": "default-bundle-policy-v2"
+    },
+    {
+      "release_tag": "default-bundles-v2-002",
       "storage_key": "bundles/sites/default/tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-material-sample--81ff6bb26328.zip",
       "asset_name": "tqc-cert-tqc-skills-certification-tqc-professional-tqc-generative-ai-material-sample--81ff6bb26328.zip",
       "checksum": "307b4c26e905af9031696af13f1ccd10bd102073602569db68c5c3c380f1fca2",
