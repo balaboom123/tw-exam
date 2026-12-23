@@ -9,6 +9,8 @@ class TeacherQualProvider(SourceProvider):
     provider_id = "teacher_qual"
     max_concurrency = 1
     download_attachments_on_sync = True
+    # Locators no longer change with every visit, so ask for the bytes explicitly.
+    refresh_files_on_sync = True
 
     def __init__(self, client: TeacherQualClient | None = None) -> None:
         self.client = client or TeacherQualClient()
