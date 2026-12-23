@@ -691,9 +691,14 @@ class SourceInventoryTests(unittest.TestCase):
         provider = provider_paths(ROOT, "gept_cert")
         pages, catalog, failures = load_provider_state(provider)
         self.assertEqual(len(catalog.papers), 76)
-        self.assertEqual(sum(len(page.attachments) for page in pages), 83)
         self.assertEqual(len(failures), 2)
-        self.assertEqual(len(load_source_revisions(provider)), 68)
+        # GEPT edits its web pages between syncs, so page counts move. No reviewed
+        # original may disappear: each is still current or kept in the journal.
+        held = {paper.checksum for paper in catalog.papers}
+        held |= {attachment.checksum for page in pages for attachment in page.attachments}
+        held |= {entry["source_record"]["checksum"] for entry in load_source_revisions(provider)
+                 if entry["blob_storage_key"]}
+        self.assertLessEqual({row["sha256"] for row in manifest["files"].values()}, held)
         self.assertEqual({paper.source_material.date.basis for paper in catalog.papers}, {"undated"})
         self.assertEqual(len({paper.bundle_id for paper in catalog.papers}), 10)
 
