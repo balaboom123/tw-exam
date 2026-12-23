@@ -1,9 +1,9 @@
 """CPC Corporation (中油) recruitment exam provider — client and HTML parser.
 
 The accepted source is CPC's doctoral exam-paper archive:
-  - PhD exam papers:   https://www.cpc.com.tw/News_Content.aspx?n=32&s=826
+  - PhD exam papers:   https://www.cpc.com.tw/News_Content/29/838
 
-The neighboring hiring page at ``s=824`` contains recruitment brochures, not
+The neighboring hiring page at ``29/837`` contains recruitment brochures, not
 exam papers. It is retained as scope evidence but is not provider input.
 
 Both pages use an ASP.NET CMS that renders the inner content inside a div
@@ -31,8 +31,8 @@ from app.providers.http import Http
 
 BASE_URL = "https://www.cpc.com.tw/"
 DOWNLOAD_BASE_URL = "https://ws.cpc.com.tw/"
-PHD_PAGE_URL = "https://www.cpc.com.tw/News_Content.aspx?n=32&s=826"
-HIRING_PAGE_URL = "https://www.cpc.com.tw/News_Content.aspx?n=32&s=824"
+PHD_PAGE_URL = "https://www.cpc.com.tw/News_Content/29/838"
+HIRING_PAGE_URL = "https://www.cpc.com.tw/News_Content/29/837"
 USER_AGENT = "Mozilla/5.0 (compatible; cpc-recruit-mirror/1.0)"
 CANONICAL_CATEGORY = "中油新進博士級人員甄試"
 
@@ -55,7 +55,7 @@ class CpcRecruitEntry:
 
 
 class _ContentPageParser(HTMLParser):
-    """Parse a CPC ``News_Content.aspx`` page and collect Download.ashx links.
+    """Parse a CPC ``News_Content`` page and collect Download.ashx links.
 
     Captures all ``<a>`` anchors whose ``href`` contains ``Download.ashx``,
     regardless of their position in the page structure.

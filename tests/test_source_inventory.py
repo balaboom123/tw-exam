@@ -223,9 +223,10 @@ class SourceInventoryTests(unittest.TestCase):
         revisions = json.loads(
             (ROOT / "data/providers/cpc_recruit/source-revisions.json").read_text()
         )["revisions"]
-        self.assertEqual(len(revisions), 12)
-        self.assertTrue(all(r["reason"] == "source_reference_retired" for r in revisions))
-        self.assertTrue(all(r["source_record"]["subject_code"].startswith("hire-") for r in revisions))
+        # The journal also gains the exam packages' earlier addresses.
+        brochures = [r for r in revisions if r["source_record"]["subject_code"].startswith("hire-")]
+        self.assertEqual(len(brochures), 12)
+        self.assertTrue(all(r["reason"] == "source_reference_retired" for r in brochures))
         self.assertTrue(all(r["blob_storage_key"] for r in revisions))
         self.assertEqual(
             policy["contracted_source_blockers"][0]["status"],

@@ -2,9 +2,9 @@
 
 CPC Corporation (中油) publishes accepted exam papers on one ASP.NET
 news-content page:
-  - PhD exam papers:  https://www.cpc.com.tw/News_Content.aspx?n=32&s=826
+  - PhD exam papers:  https://www.cpc.com.tw/News_Content/29/838
 
-The neighboring ``s=824`` page contains recruitment brochures and is excluded
+The neighboring ``29/837`` page contains recruitment brochures and is excluded
 from provider input. The pages render an inner content area
 (``div.mcnTextContent`` or similar) that contains links pointing to the
 download handler:
@@ -311,7 +311,7 @@ class CpcRecruitClientTests(unittest.TestCase):
 
     def test_discover_exams_returns_options_for_year(self) -> None:
         def fake_fetch(url: str) -> str:
-            if "s=826" in url:
+            if url == PHD_PAGE_URL:
                 return PHD_PAGE_HTML
             return HIRING_PAGE_HTML
 
@@ -340,7 +340,7 @@ class CpcRecruitClientTests(unittest.TestCase):
 
     def test_fetch_exam_page_papers_have_question_file_type(self) -> None:
         def fake_fetch(url: str) -> str:
-            if "s=826" in url:
+            if url == PHD_PAGE_URL:
                 return PHD_PAGE_HTML
             return HIRING_PAGE_HTML
 
@@ -362,7 +362,7 @@ class CpcRecruitClientTests(unittest.TestCase):
 
     def test_fetch_exam_page_preserves_download_ashx_url_in_papers(self) -> None:
         def fake_fetch(url: str) -> str:
-            if "s=826" in url:
+            if url == PHD_PAGE_URL:
                 return PHD_PAGE_HTML
             return HIRING_PAGE_HTML
 
@@ -376,7 +376,7 @@ class CpcRecruitClientTests(unittest.TestCase):
 
     def test_fetch_exam_page_category_raw(self) -> None:
         def fake_fetch(url: str) -> str:
-            if "s=826" in url:
+            if url == PHD_PAGE_URL:
                 return PHD_PAGE_HTML
             return HIRING_PAGE_HTML
 
