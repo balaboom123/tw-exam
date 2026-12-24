@@ -78,6 +78,11 @@ def test_deploy_tries_once_when_it_works_and_fails_on_a_lasting_error():
     assert set(outcomes.values()) == {"failure"}
 
 
+def test_a_later_sync_cannot_cancel_the_checks_of_an_earlier_one():
+    concurrency = _workflow("ci.yml")["concurrency"]
+    assert "github.event_name == 'workflow_run' && github.run_id ||" in concurrency["group"]
+
+
 def test_a_failed_read_is_retried_and_its_reason_printed(health, monkeypatch, capsys):
     answers = [
         subprocess.CalledProcessError(1, "gh", stderr="gh: Server Error (HTTP 502)"),
