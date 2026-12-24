@@ -126,6 +126,19 @@ def validate_readable_titles(rows):
         )
 
 
+def validate_matching_assets(site_rows, release_rows):
+    published = {row["asset_name"]: (row["release_tag"], row["checksum"]) for row in site_rows}
+    mismatched = [
+        row["asset_name"] for row in release_rows
+        if (row.get("release_tag"), row.get("checksum")) != published[row["asset_name"]]
+    ]
+    if mismatched:
+        fail(
+            f"{len(mismatched)} assets have another release or checksum in the release inventory "
+            "than in the site publication: " + ", ".join(mismatched[:5])
+        )
+
+
 def validate_publication(repo_root: Path = ROOT) -> tuple[int, int, int]:
     site_dir = repo_root / "data" / "sites" / "default"
     site = load_json(site_dir / "bundles.json", repo_root=repo_root)
@@ -215,6 +228,7 @@ def validate_publication(repo_root: Path = ROOT) -> tuple[int, int, int]:
         release_counts[row.get("release_tag", "")] += 1
     if set(release_asset_names) != set(site_asset_names):
         fail("release inventory and site publication asset sets differ")
+    validate_matching_assets(site_rows, release_rows)
     if len(release_asset_names) != len(set(release_asset_names)):
         fail("release inventory contains duplicate asset names")
     release_counts = Counter(row["release_tag"] for row in all_downloads)

@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from app.models import NormalizedCatalog
 from scripts.validate_publication import validate_provider_site_coverage
 
@@ -103,3 +105,12 @@ def test_track_title_prefixes_have_one_owner():
     }
     from app.publication_metadata import _GENERIC_SUBJECT_BUNDLE_PREFIXES
     assert set(_GENERIC_SUBJECT_BUNDLE_PREFIXES) == set(GENERIC_SUBJECT_PREFIXES)
+
+
+def test_the_two_published_lists_must_name_the_same_bytes():
+    from scripts.validate_publication import validate_matching_assets
+    rows = [{"asset_name": f"{n}.zip", "release_tag": "t-1", "checksum": n * 64} for n in "ab"]
+    validate_matching_assets(rows, [dict(row) for row in rows])
+    for change in ({"checksum": "f" * 64}, {"release_tag": "t-2"}):
+        with pytest.raises(ValueError, match="1 assets .*b.zip"):
+            validate_matching_assets(rows, [rows[0], rows[1] | change])
