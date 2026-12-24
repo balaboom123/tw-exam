@@ -10,8 +10,10 @@ import hashlib
 import json
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from functools import cache, partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -221,6 +223,7 @@ def _check_retained_papers(
     site: SitePaths,
     download: RetainedDownload,
     papers: list[dict[str, Any]],
+    source_anchors: Callable[[str], set[tuple[Any, ...]]] | None = None,
 ) -> None:
     """Metadata checks that need no archive bytes."""
     from app.bundler import _paper_bundle_key
@@ -231,7 +234,7 @@ def _check_retained_papers(
         raise ValueError("Retained download has no current site provider owner")
     if download.provider_id in quarantined_provider_ids(repo_root, site_id=site.site_id):
         raise ValueError("Retained download belongs to a quarantined provider")
-    anchors = _source_anchors(repo_root, download.provider_id)
+    anchors = (source_anchors or partial(_source_anchors, repo_root))(download.provider_id)
     for paper in papers:
         if (*_paper_bundle_key(paper), paper["checksum"]) not in anchors:
             raise ValueError("Retained archive paper lacks a current or immutable history anchor")
@@ -470,13 +473,15 @@ def derive_compatibility_pages(
         if targets:
             by_source[key].extend(targets)
     recorded = load_retained_sources(site)
+    # Many frozen ZIPs share a provider, and its whole history loads each time.
+    source_anchors = cache(partial(_source_anchors, repo_root))
     pages = []
     for download in downloads:
         download.validate(site.site_id)
         manifest = recorded.get(download.asset_name)
         if manifest is None or manifest.get("checksum") != download.checksum:
             raise ValueError(f"Retained download has no recorded sources: {download.asset_name}")
-        _check_retained_papers(repo_root, site, download, manifest["papers"])
+        _check_retained_papers(repo_root, site, download, manifest["papers"], source_anchors)
         sources = [
             (download.provider_id, *_paper_bundle_key(paper), paper["checksum"])
             for paper in manifest["papers"]
