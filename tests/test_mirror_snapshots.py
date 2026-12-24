@@ -850,7 +850,12 @@ def test_hydrate_replaces_partial_cache_and_preserves_new_files(hydrating):
     assert json.loads((provider / mirror.ORIGIN_NAME).read_text())["pointer"] == pointer
     assert len(downloads) > 2
     assert not list(provider.parent.glob(".*-hydrate-*"))
-    assert not (root / "mirror/.mirror-dedupe-index.json").exists()
+    # The index a sync needs next comes from the restore, and equals one read from disk.
+    index = root / "mirror/.mirror-dedupe-index.json"
+    written = json.loads(index.read_text())
+    index.unlink()
+    MirrorStore(root / "mirror").deduplicate_existing(apply=True)
+    assert written["entries"] and written == json.loads(index.read_text())
 
 
 def test_current_marked_cache_skips_payload_downloads_and_keeps_progress(hydrating):

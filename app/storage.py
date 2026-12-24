@@ -5,6 +5,7 @@ import json
 import os
 import uuid
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -57,7 +58,7 @@ class MirrorStore:
             if path.is_file()
             and path != self.dedupe_index_path
             and not path.name.startswith(f".{DEDUPE_INDEX_FILE}.")
-            and not is_provider_mirror_metadata(path.relative_to(self.root).as_posix())
+            and not is_provider_mirror_metadata(self._storage_key_for_path(path))
         ]
 
     @staticmethod
@@ -162,7 +163,10 @@ class MirrorStore:
             temporary_path.unlink(missing_ok=True)
 
     def _storage_key_for_path(self, path: Path) -> str:
-        return path.relative_to(self.root).as_posix()
+        # Path.relative_to took most of an index rebuild over a 231,000-file mirror.
+        root = self.root.as_posix() + "/"
+        key = path.as_posix()
+        return key[len(root) :] if key.startswith(root) else path.relative_to(self.root).as_posix()
 
     def _stored_file_for_path(
         self,
@@ -320,16 +324,30 @@ class MirrorStore:
             storage_key=storage_key, path=path, checksum=checksum, created=created, size=size
         )
 
-    def deduplicate_existing(self, *, apply: bool = False) -> MirrorDedupeResult:
+    def deduplicate_existing(
+        self, *, apply: bool = False, known_checksums: Mapping[str, str] | None = None
+    ) -> MirrorDedupeResult:
+        """Index every payload; ``known_checksums`` were computed while writing these files."""
+        known = known_checksums or {}
+        checksums_by_inode: dict[tuple[int, int], str] = {}
+
+        def checksum_of(path: Path, info: os.stat_result) -> str:
+            # Hard links share one payload, so read it once.
+            inode = (info.st_dev, info.st_ino)
+            if inode not in checksums_by_inode:
+                checksums_by_inode[inode] = known.get(
+                    self._storage_key_for_path(path)
+                ) or self._checksum_path(path)
+            return checksums_by_inode[inode]
+
         all_paths = self._payload_paths()
         paths = [
             path for path in all_paths if not is_revision_blob_key(self._storage_key_for_path(path))
         ]
         payloads: dict[tuple[int, str], list[Path]] = {}
         for path in paths:
-            size = path.stat().st_size
-            checksum = self._checksum_path(path)
-            payloads.setdefault((size, checksum), []).append(path)
+            info = path.stat()
+            payloads.setdefault((info.st_size, checksum_of(path, info)), []).append(path)
 
         duplicate_groups = 0
         duplicate_files = 0
@@ -358,13 +376,10 @@ class MirrorStore:
 
         for path in all_paths:
             if is_revision_blob_key(self._storage_key_for_path(path)):
-                checksum = self._checksum_path(path)
+                info = path.stat()
                 rebuilt_index.setdefault(
-                    checksum,
-                    {
-                        "storage_key": self._storage_key_for_path(path),
-                        "size": path.stat().st_size,
-                    },
+                    checksum_of(path, info),
+                    {"storage_key": self._storage_key_for_path(path), "size": info.st_size},
                 )
         if apply:
             self._set_dedupe_index(rebuilt_index)

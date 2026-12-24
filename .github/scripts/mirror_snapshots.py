@@ -319,8 +319,15 @@ def load_manifest(path: Path, provider: str, generation: str) -> dict:
 
 
 def unpack(
-    root: Path, provider: str, manifest_path: Path, generation: str, *, chunk_loader=None
+    root: Path,
+    provider: str,
+    manifest_path: Path,
+    generation: str,
+    *,
+    chunk_loader=None,
+    checksums: dict[str, str] | None = None,
 ) -> dict:
+    """Restore a snapshot; ``checksums`` receives the SHA-256 of each restored member."""
     get_provider(provider)
     manifest = load_manifest(manifest_path, provider, generation)
 
@@ -392,12 +399,19 @@ def unpack(
                         target.parent.mkdir(parents=True, exist_ok=True)
                         if linked is not None:
                             os.link(linked, target)
+                            if checksums is not None:
+                                checksums[member.name] = checksums[member.linkname]
                             continue
                         incoming = archive.extractfile(member)
                         if incoming is None:
                             raise ValueError("Missing mirror snapshot payload")
+                        payload_digest = hashlib.sha256()
                         with incoming, target.open("xb") as output:
-                            shutil.copyfileobj(incoming, output, BLOCK_BYTES)
+                            while block := incoming.read(BLOCK_BYTES):
+                                payload_digest.update(block)
+                                output.write(block)
+                        if checksums is not None:
+                            checksums[member.name] = payload_digest.hexdigest()
                         regular_files[member.name] = target
                         payload_bytes += member.size
                 # Read to the end so truncation and older gzip CRC errors are surfaced.
@@ -578,6 +592,7 @@ def restore(
     generation: str | None = None,
     manifest_sha256: str | None = None,
     allow_missing: bool = False,
+    checksums: dict[str, str] | None = None,
 ) -> dict | None:
     get_provider(provider)
     remote = release(repository, provider, allow_missing=allow_missing and generation is None)
@@ -613,6 +628,7 @@ def restore(
             path,
             generation,
             chunk_loader=lambda chunk: download(repository, provider, chunk["name"], directory),
+            checksums=checksums,
         )
         write_origin(
             root,
@@ -873,6 +889,7 @@ def hydrate(root: Path, repository: str, provider: str):
     parent.mkdir(parents=True, exist_ok=True)
     if source.is_symlink():
         raise ValueError("Provider mirror cache is a symbolic link")
+    restored_checksums: dict[str, str] = {}
     with tempfile.TemporaryDirectory(prefix=f".{provider}-hydrate-", dir=parent) as temporary:
         stage_root = Path(temporary)
         restore(
@@ -881,6 +898,7 @@ def hydrate(root: Path, repository: str, provider: str):
             provider,
             generation=pointer["generation"],
             manifest_sha256=pointer["manifest_sha256"],
+            checksums=restored_checksums,
         )
         incoming = stage_root / "mirror/providers" / provider
         retired = _retired_cache_payloads(root, provider, incoming)
@@ -914,7 +932,14 @@ def hydrate(root: Path, repository: str, provider: str):
             if previous.exists():
                 previous.rename(source)
             raise
-    (root / "mirror/.mirror-dedupe-index.json").unlink(missing_ok=True)
+    # Without an index the next sync re-reads the whole mirror; these bytes were just hashed.
+    MirrorStore(root / "mirror").deduplicate_existing(
+        apply=True,
+        known_checksums={
+            f"providers/{provider}/{name}": checksum
+            for name, checksum in restored_checksums.items()
+        },
+    )
     print(f"Refreshed {provider} cache from durable generation {pointer['generation']}")
     return pointer
 
