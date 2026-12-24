@@ -272,16 +272,6 @@ _CONTENT_DISPOSITION_FILENAME_RE = re.compile(
 )
 
 
-def _charset_from_content_type(content_type: str) -> str | None:
-    match = _HEADER_CHARSET_RE.search(content_type)
-    return match.group(1) if match else None
-
-
-def _charset_from_html_bytes(body: bytes) -> str | None:
-    match = _HTML_CHARSET_RE.search(body)
-    return match.group(1).decode("ascii", "ignore") if match else None
-
-
 def _filename_from_disposition(header: str) -> str | None:
     match = _CONTENT_DISPOSITION_FILENAME_RE.search(header)
     if match:

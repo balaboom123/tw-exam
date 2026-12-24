@@ -21,12 +21,10 @@
   "duplicate_lines": 127,
   "unused": [
     "app/provenance.py::retain_verified_sync_receipts",
-    "app/providers/cpc_recruit/client.py::_charset_from_content_type",
-    "app/providers/cpc_recruit/client.py::_charset_from_html_bytes",
     "app/providers/http.py::post_form",
     "app/source_material.py::source_year_roc"
   ],
-  "test_cost": 3675,
-  "slowest_test_cost": 393,
-  "python_lines": 43537
+  "test_cost": 3668,
+  "slowest_test_cost": 408,
+  "python_lines": 43527
 }
