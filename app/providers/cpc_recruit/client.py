@@ -265,8 +265,6 @@ class CpcRecruitClient:
 # Helpers
 # ---------------------------------------------------------------------------
 
-_HEADER_CHARSET_RE = re.compile(r"charset=['\"]?\s*([a-zA-Z0-9_-]+)", re.IGNORECASE)
-_HTML_CHARSET_RE = re.compile(rb"<meta[^>]+charset=['\"]?\s*([a-zA-Z0-9_-]+)", re.IGNORECASE)
 _CONTENT_DISPOSITION_FILENAME_RE = re.compile(
     r'filename\*?=(?:UTF-8\'\'|")?([^";]+)', re.IGNORECASE
 )
