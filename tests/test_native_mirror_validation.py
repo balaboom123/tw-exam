@@ -49,9 +49,21 @@ def native_inputs(provider_id):
     return path, document, facts, validate_annual_papers, 44
 
 
-@pytest.mark.parametrize("provider_id", ["tcte_tve", "moex", "hce_cmu", "taisugar_recruit"])
+# Shards split the longest provider's locators between test workers; together they cover all.
+SHARDS = 4
+
+
+@pytest.mark.parametrize(
+    ("provider_id", "shard"),
+    [
+        ("tcte_tve", None),
+        ("moex", None),
+        ("hce_cmu", None),
+        *(("taisugar_recruit", shard) for shard in range(SHARDS)),
+    ],
+)
 def test_native_mirror_validation_rejects_corruption_or_missing_bytes_at_every_anchor(
-    tmp_path, monkeypatch, provider_id
+    tmp_path, monkeypatch, provider_id, shard
 ):
     from app import source_revisions, state
 
@@ -121,7 +133,11 @@ def test_native_mirror_validation_rejects_corruption_or_missing_bytes_at_every_a
     )
     monkeypatch.setattr(source_revisions, "load_source_revisions", lambda _: revisions)
     assert validate(tmp_path, verify_mirror=True) == expected_count
-    for locator in locators:
+    selected_locators = sorted(locators)
+    if shard is not None:
+        selected_locators = selected_locators[shard::SHARDS]
+    assert selected_locators
+    for locator in selected_locators:
         original = locator.read_bytes()
         locator.write_bytes(original + b"corrupt")
         with pytest.raises(ValueError, match="checksum|mirror bytes"):
