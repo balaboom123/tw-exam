@@ -1,0 +1,27 @@
+name: live-check
+
+# Opens the published site and downloads a different 30 ZIPs each day.
+# verify-archives reads every ZIP once a month; this notices a broken site sooner.
+on:
+  schedule:
+    - cron: "35 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github
+            data/sites/default
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Download a sample from the live site
+        run: python .github/scripts/live_check.py
