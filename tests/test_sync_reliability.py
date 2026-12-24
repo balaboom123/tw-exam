@@ -44,6 +44,40 @@ def health(monkeypatch):
     return module
 
 
+def _run_deploy(deploy_succeeds):
+    """Walk the deploy steps; ``deploy_succeeds`` gets the seconds since the upload."""
+    steps = _workflow("deploy-pages.yml")["jobs"]["deploy"]["steps"]
+    upload = next(i for i, step in enumerate(steps) if "upload-pages-artifact" in step.get("uses", ""))
+    clock, outcomes, job = 0.5, {}, True
+    for step in steps[upload + 1:]:
+        condition = step.get("if")
+        if condition:
+            wanted = re.fullmatch(r"\$\{\{ steps\.(\w+)\.outcome == 'failure' \}\}", condition)
+            if outcomes.get(wanted[1]) != "failure":
+                continue
+        if "run" in step:
+            clock += int(re.fullmatch(r"sleep (\d+)", step["run"])[1])
+            continue
+        assert step["with"]["artifact_name"] == steps[upload]["with"]["name"]
+        ok = deploy_succeeds(clock)
+        outcomes[step["id"]] = "success" if ok else "failure"
+        job = job and (ok or step.get("continue-on-error", False))
+    return job, outcomes
+
+
+@pytest.mark.parametrize("delay", [0, 5, 45, 90])
+def test_deploy_survives_a_late_artifact_listing(delay):
+    succeeded, _ = _run_deploy(lambda clock: clock >= delay)
+    assert succeeded
+
+
+def test_deploy_tries_once_when_it_works_and_fails_on_a_lasting_error():
+    assert _run_deploy(lambda clock: True) == (True, {"deploy_1": "success"})
+    succeeded, outcomes = _run_deploy(lambda clock: False)
+    assert not succeeded
+    assert set(outcomes.values()) == {"failure"}
+
+
 def test_a_failed_read_is_retried_and_its_reason_printed(health, monkeypatch, capsys):
     answers = [
         subprocess.CalledProcessError(1, "gh", stderr="gh: Server Error (HTTP 502)"),
