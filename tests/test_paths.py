@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from app.paths import legacy_paths, provider_paths, site_paths
+from app.paths import provider_paths, site_paths
 
 
 class PathLayoutTests(unittest.TestCase):
@@ -29,11 +29,3 @@ class PathLayoutTests(unittest.TestCase):
         self.assertEqual(paths.release_assets_path, root / "data" / "sites" / "default" / "release-assets.json")
         self.assertEqual(paths.frontend_bundles_path, root / "data" / "sites" / "default" / "frontend-bundles.json")
         self.assertEqual(paths.bundle_dir, root / "bundles" / "sites" / "default")
-
-    def test_legacy_paths_keep_current_root_layout(self) -> None:
-        root = Path("/repo")
-        paths = legacy_paths(root)
-
-        self.assertEqual(paths.data_dir, root / "data")
-        self.assertEqual(paths.bundles_path, root / "data" / "bundles.json")
-        self.assertEqual(paths.bundle_dir, root / "bundles")

@@ -8,18 +8,16 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import (
     parse_qs,
-    quote,
     unquote,
     unquote_plus,
     urlencode,
     urlparse,
     urlsplit,
-    urlunsplit,
 )
 
 from app.models import ExamOption, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata, UnreviewedSourceFile
-from app.providers.http import Http, links
+from app.providers.http import Http, links, request_url
 from app.providers.teacher_recruit_kaohsiung.archives import attachment_notice
 from app.providers.teacher_recruit_kaohsiung.evidence import AnnualExam, NativeNotice, annual_exams
 
@@ -44,19 +42,6 @@ _VOID_TAGS = {
 
 def _text(value: str) -> str:
     return "".join(unicodedata.normalize("NFKC", value).split())
-
-
-def _request_url(url: str) -> str:
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc,
-            quote(parts.path, safe="/%"),
-            quote(parts.query, safe="=&%"),
-            parts.fragment,
-        )
-    )
 
 
 def _filename_from_content_disposition(value: str) -> str:
@@ -156,7 +141,7 @@ class KaohsiungTeacherRecruitClient:
         self.http = Http(self.provider_id, max_attempts=1, user_agent=USER_AGENT)
 
     def _fetch_text(self, url: str) -> str:
-        return self.http.get_text(_request_url(url)).removeprefix("\ufeff")
+        return self.http.get_text(request_url(url)).removeprefix("\ufeff")
 
     def _html(self, url: str) -> str:
         if url not in self._pages:
@@ -249,10 +234,10 @@ class KaohsiungTeacherRecruitClient:
         return exam.source_page()
 
     def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(_request_url(url))
+        return self.http.head(request_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
-        data, headers, _status = self.http._request(_request_url(url), timeout=120)
+        data, headers, _status = self.http._request(request_url(url), timeout=120)
         file_name = (
             _filename_from_content_disposition(headers.get("Content-Disposition", ""))
             or Path(unquote(urlparse(url).path)).name

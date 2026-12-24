@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, unquote, urljoin, urlparse, urlsplit, urlunsplit
+from urllib.parse import unquote, urljoin, urlparse, urlsplit
 
 from app.models import ExamAttachment, ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata, UnreviewedSourceFile
 from app.providers.gept_cert.identity import LEVELS, STORAGE_YEAR_AD, event_code
-from app.providers.http import Http, decode_html
+from app.providers.http import Http, decode_html, normalized_url
 from app.source_material import SourceDate, SourceMaterial
 
 USER_AGENT = "Mozilla/5.0 (compatible; gept-cert-mirror/1.0)"
@@ -79,25 +79,12 @@ class _Dependencies(HTMLParser):
             path = values.get("href") or ""
         if not path:
             return
-        url = _quote_url_for_request(urljoin(self.base_url, path))
+        url = normalized_url(urljoin(self.base_url, path))
         if urlsplit(url).netloc != "www.gept.org.tw" or urlsplit(url).scheme != "https":
             return
         self.urls.append(url)
         if tag == "script":
             self.scripts.append(url)
-
-
-def _quote_url_for_request(url: str) -> str:
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc,
-            quote(unquote(parts.path), safe="/:%"),
-            quote(unquote(parts.query), safe="=&:%"),
-            quote(unquote(parts.fragment), safe=""),
-        )
-    )
 
 
 def parse_intro_downloads(
@@ -110,7 +97,7 @@ def parse_intro_downloads(
     for label, href in parser.links:
         if not href:
             continue
-        url = _quote_url_for_request(urljoin(base_url, href))
+        url = normalized_url(urljoin(base_url, href))
         path = urlsplit(url).path
         filename = Path(unquote(path)).name
         if path.lower().endswith((".pdf", ".zip")):
@@ -163,7 +150,7 @@ class _PracticeAudioParser(HTMLParser):
             return
         if self.section not in {"listening", "speaking"}:
             raise ValueError("GEPT audio lacks a reviewed listening/speaking section")
-        url = _quote_url_for_request(urljoin(self.base_url, match.group(1)))
+        url = normalized_url(urljoin(self.base_url, match.group(1)))
         role = f"{self.section}_audio"
         skill = "聽力" if self.section == "listening" else "口說"
         label = f"{skill}練習｜{Path(urlparse(url).path).name}"
@@ -416,10 +403,10 @@ class GeptCertClient:
         )
 
     def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(_quote_url_for_request(url))
+        return self.http.head(normalized_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
-        url = _quote_url_for_request(url)
+        url = normalized_url(url)
         parsed = urlsplit(url)
         if parsed.scheme != "https" or parsed.netloc not in {
             "www.gept.org.tw",

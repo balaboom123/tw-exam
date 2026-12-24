@@ -19,6 +19,7 @@ from typing import Any, cast
 
 from app.models import BundleAsset, NormalizedPaper
 from app.paths import SitePaths, provider_paths
+from app.providers.reviewed import CATEGORY_SUCCESSOR_PROVIDERS, evidence
 
 
 @dataclass(frozen=True)
@@ -384,45 +385,10 @@ def _reviewed_source_history(
             old_key = (provider_id, *_paper_bundle_key(previous), previous.checksum)
             if old_key in current:
                 continue
-            if provider_id == "teacher_recruit_taoyuan_elementary":
-                from app.providers.teacher_recruit_taoyuan_elementary.evidence import (
-                    legacy_category_targets,
-                )
-
+            if provider_id in CATEGORY_SUCCESSOR_PROVIDERS:
                 candidates = (paper for rows in current.values() for paper in rows)
-                aliases[old_key].extend(legacy_category_targets(previous, candidates))
-                continue
-            if provider_id == "teacher_recruit_newtaipei":
-                from app.providers.teacher_recruit_newtaipei.evidence import (
-                    legacy_category_targets as newtaipei_targets,
-                )
-
-                candidates = (paper for rows in current.values() for paper in rows)
-                aliases[old_key].extend(newtaipei_targets(previous, candidates))
-                continue
-            if provider_id == "teacher_recruit_taipei_junior":
-                from app.providers.teacher_recruit_taipei_junior.evidence import (
-                    legacy_category_targets as taipei_junior_targets,
-                )
-
-                candidates = (paper for rows in current.values() for paper in rows)
-                aliases[old_key].extend(taipei_junior_targets(previous, candidates))
-                continue
-            if provider_id == "teacher_recruit_taipei_elementary":
-                from app.providers.teacher_recruit_taipei_elementary.evidence import (
-                    legacy_category_targets as taipei_elementary_targets,
-                )
-
-                candidates = (paper for rows in current.values() for paper in rows)
-                aliases[old_key].extend(taipei_elementary_targets(previous, candidates))
-                continue
-            if provider_id == "teacher_recruit_kaohsiung":
-                from app.providers.teacher_recruit_kaohsiung.evidence import (
-                    legacy_category_targets as kaohsiung_targets,
-                )
-
-                candidates = (paper for rows in current.values() for paper in rows)
-                aliases[old_key].extend(kaohsiung_targets(previous, candidates))
+                targets = evidence(provider_id).legacy_category_targets(previous, candidates)
+                aliases[old_key].extend(targets)
                 continue
             normalized = renormalize_catalog(NormalizedCatalog([previous], []), rules).papers[0]
             if (

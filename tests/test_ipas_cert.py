@@ -17,7 +17,7 @@ from app.providers.ipas_cert.evidence import SourceReference, read_native_docume
 from app.providers.ipas_cert.identity import PROGRAMMES, GRADE_LABELS
 from app.source_material import SourceDate
 
-from app.providers.ipas_cert.client import IpasCertClient, parse_certification_codes, parse_pdf_downloads
+from app.providers.ipas_cert.client import IpasCertClient, parse_document_downloads
 
 
 IPAS_HOME_HTML = """
@@ -40,18 +40,15 @@ IPAS_LEARNING_RESOURCE_HTML = """
 
 
 class IpasCertParserTests(unittest.TestCase):
-    def test_parse_certification_codes_extracts_codes_from_news_links(self) -> None:
-        self.assertEqual(parse_certification_codes(IPAS_HOME_HTML), ["AIAP", "BIO", "ISE"])
-
-    def test_parse_pdf_downloads_extracts_direct_pdf_refs(self) -> None:
-        downloads = parse_pdf_downloads(IPAS_DOWNLOAD_HTML)
+    def test_parse_document_downloads_extracts_direct_pdf_refs(self) -> None:
+        downloads = parse_document_downloads(IPAS_DOWNLOAD_HTML)
 
         self.assertEqual(len(downloads), 2)
         self.assertEqual(downloads[0].cert_code, "")
         self.assertIn("ipd.nat.gov.tw/ipas/api/proxy/uploads/", downloads[0].url)
 
-    def test_parse_pdf_downloads_extracts_learning_resource_questions(self) -> None:
-        downloads = parse_pdf_downloads(IPAS_LEARNING_RESOURCE_HTML, cert_code="ISE")
+    def test_parse_document_downloads_extracts_learning_resource_questions(self) -> None:
+        downloads = parse_document_downloads(IPAS_LEARNING_RESOURCE_HTML, cert_code="ISE")
 
         labels = [download.label for download in downloads]
         self.assertEqual(len(downloads), 2)
@@ -214,11 +211,11 @@ def test_native_catalog_rejects_contradictory_contexts(tmp_path,change):
 
 def test_pdf_parser_rejects_a_foreign_host_instead_of_rewriting_its_owner():
     with pytest.raises(ValueError,match='source owner'):
-        parse_pdf_downloads('<a href="https://foreign.test/api/proxy/uploads/paper.pdf">下載</a>')
+        parse_document_downloads('<a href="https://foreign.test/api/proxy/uploads/paper.pdf">下載</a>')
 
 
 def test_unknown_direct_pdf_keeps_its_query_for_explicit_review():
-    rows=parse_pdf_downloads('<a href="/ipas/api/proxy/uploads/paper.pdf?version=2&amp;kind=paper">下載</a>')
+    rows=parse_document_downloads('<a href="/ipas/api/proxy/uploads/paper.pdf?version=2&amp;kind=paper">下載</a>')
     assert rows[0].url.endswith('paper.pdf?version=2&kind=paper')
 
 

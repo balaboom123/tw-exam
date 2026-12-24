@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, TypeVar, cast
@@ -27,6 +27,7 @@ from app.provider_index import (
     load_provider_index,
     write_provider_index,
 )
+from app.providers.reviewed import COMPLETE_HISTORY_PROVIDERS, evidence
 from app.publication_metadata import public_coverage_notes
 from app.publication_quarantine import quarantined_provider_ids
 from app.release_tags import (
@@ -408,12 +409,8 @@ def _site_scoped_bundles(site_id: str, bundles: list[BundleAsset]) -> list[Bundl
     ]
 
 
-def load_site_catalog(
-    repo_root: Path,
-    *,
-    site_id: str,
-) -> tuple[NormalizedCatalog, list[SyncFailure]]:
-    """Load and renormalize every provider included in a site projection."""
+def _published_providers(repo_root: Path, *, site_id: str) -> Iterator[ProviderPaths]:
+    """Yield the state of every provider that the site projects."""
     site_config = get_site_config(site_id)
     quarantined = quarantined_provider_ids(repo_root, site_id=site_id)
     # Skipping a required provider would silently bypass the missing-state
@@ -424,9 +421,6 @@ def load_site_catalog(
             f"Required providers cannot be quarantined for "
             f"site {site_id}: {', '.join(quarantined_required)}"
         )
-    aggregated_papers: list[NormalizedPaper] = []
-    aggregated_review_queue: list[ReviewItem] = []
-    failures: list[SyncFailure] = []
     for provider_id in site_config.provider_ids:
         # Quarantined providers stay registered and audited; only their public
         # projection is withheld.  See catalog/mappings/publication-quarantine.json.
@@ -439,43 +433,27 @@ def load_site_catalog(
                     f"Missing provider state for {provider_id}: expected {provider.data_dir}"
                 )
             continue
+        yield provider
+
+
+def load_site_catalog(
+    repo_root: Path,
+    *,
+    site_id: str,
+) -> tuple[NormalizedCatalog, list[SyncFailure]]:
+    """Load and renormalize every provider included in a site projection."""
+    aggregated_papers: list[NormalizedPaper] = []
+    aggregated_review_queue: list[ReviewItem] = []
+    failures: list[SyncFailure] = []
+    for provider in _published_providers(repo_root, site_id=site_id):
+        provider_id = provider.provider_id
         _raw_pages, provider_catalog, provider_failures = load_provider_state(provider)
         aliases = load_alias_rules(provider.aliases_path)
         provider_catalog = renormalize_catalog(provider_catalog, aliases, collect_reviews=False)
-        if provider_id == "post_recruit":
-            from app.providers.post_recruit.evidence import validate_public_papers
-
-            validate_public_papers(provider_catalog.papers, complete_history=True)
-        if provider_id == "teacher_recruit_taoyuan_elementary":
-            from app.providers.teacher_recruit_taoyuan_elementary.evidence import (
-                validate_public_papers as validate_taoyuan_papers,
+        if provider_id in COMPLETE_HISTORY_PROVIDERS:
+            evidence(provider_id).validate_public_papers(
+                provider_catalog.papers, complete_history=True
             )
-
-            validate_taoyuan_papers(provider_catalog.papers, complete_history=True)
-        if provider_id == "teacher_recruit_newtaipei":
-            from app.providers.teacher_recruit_newtaipei.evidence import (
-                validate_public_papers as validate_newtaipei_papers,
-            )
-
-            validate_newtaipei_papers(provider_catalog.papers, complete_history=True)
-        if provider_id == "teacher_recruit_taipei_junior":
-            from app.providers.teacher_recruit_taipei_junior.evidence import (
-                validate_public_papers as validate_taipei_junior_papers,
-            )
-
-            validate_taipei_junior_papers(provider_catalog.papers, complete_history=True)
-        if provider_id == "teacher_recruit_taipei_elementary":
-            from app.providers.teacher_recruit_taipei_elementary.evidence import (
-                validate_public_papers as validate_taipei_elementary_papers,
-            )
-
-            validate_taipei_elementary_papers(provider_catalog.papers, complete_history=True)
-        if provider_id == "teacher_recruit_kaohsiung":
-            from app.providers.teacher_recruit_kaohsiung.evidence import (
-                validate_public_papers as validate_kaohsiung_papers,
-            )
-
-            validate_kaohsiung_papers(provider_catalog.papers, complete_history=True)
         aggregated_papers.extend(withhold_unreviewed_materials(provider_catalog.papers))
         aggregated_review_queue.extend(provider_catalog.review_queue)
         failures.extend(provider_failures)
@@ -488,25 +466,8 @@ def load_site_catalog(
 
 def load_site_provider_indexes(repo_root: Path, *, site_id: str) -> list[dict[str, Any]] | None:
     """Load current provider indexes for a site, or request the full-file path."""
-    site_config = get_site_config(site_id)
-    quarantined = quarantined_provider_ids(repo_root, site_id=site_id)
-    quarantined_required = sorted(quarantined.intersection(site_config.required_provider_ids))
-    if quarantined_required:
-        raise ValueError(
-            f"Required providers cannot be quarantined for "
-            f"site {site_id}: {', '.join(quarantined_required)}"
-        )
     indexes: list[dict[str, Any]] = []
-    for provider_id in site_config.provider_ids:
-        if provider_id in quarantined:
-            continue
-        provider = provider_paths(repo_root, provider_id)
-        if not provider.data_dir.exists():
-            if provider_id in site_config.required_provider_ids:
-                raise ValueError(
-                    f"Missing provider state for {provider_id}: expected {provider.data_dir}"
-                )
-            continue
+    for provider in _published_providers(repo_root, site_id=site_id):
         index = load_provider_index(provider)
         if index is None:
             return None

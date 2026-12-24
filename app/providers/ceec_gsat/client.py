@@ -3,12 +3,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from html import unescape
-from html.parser import HTMLParser
 from urllib.parse import urljoin
 
 from app.models import ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata
-from app.providers.ceec import listing_file_type
+from app.providers.ceec import ListingTokenParser, listing_file_type, normalize_label
 from app.providers.http import Http
 
 BASE_URL = "https://www.ceec.edu.tw/"
@@ -70,51 +69,12 @@ class CeecListingPage:
     entries: list[CeecEntry]
 
 
-class _ListingTokenParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.tokens: list[tuple[str, str, str]] = []
-        self._anchor_href = ""
-        self._anchor_text_parts: list[str] = []
-        self._in_anchor = False
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag != "a":
-            return
-        self._in_anchor = True
-        self._anchor_href = dict(attrs).get("href", "") or ""
-        self._anchor_text_parts = []
-
-    def handle_data(self, data: str) -> None:
-        text = _normalize_text(data)
-        if not text:
-            return
-        if self._in_anchor:
-            self._anchor_text_parts.append(text)
-            return
-        self.tokens.append(("text", text, ""))
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag != "a" or not self._in_anchor:
-            return
-        label = _normalize_text(" ".join(self._anchor_text_parts))
-        if label:
-            self.tokens.append(("link", label, self._anchor_href))
-        self._anchor_href = ""
-        self._anchor_text_parts = []
-        self._in_anchor = False
-
-
-def _normalize_text(text: str) -> str:
-    return " ".join(unescape(text).split())
-
-
 def _plain_text_from_html(html: str) -> str:
-    return _normalize_text(re.sub(r"<[^>]+>", " ", html))
+    return normalize_label(re.sub(r"<[^>]+>", " ", html))
 
 
 def _subject_tail(title: str) -> str:
-    parts = re.split("[\uff0d-]", _normalize_text(title), maxsplit=1)
+    parts = re.split("[\uff0d-]", normalize_label(title), maxsplit=1)
     return parts[1] if len(parts) == 2 else parts[0]
 
 
@@ -130,7 +90,7 @@ def _slug_from_title(title: str) -> str:
 
 
 def _entry_from_title(roc_year: int, title: str) -> CeecEntry:
-    normalized_title = _normalize_text(title)
+    normalized_title = normalize_label(title)
     return CeecEntry(
         source_exam_id=f"gsat-{roc_year}-{_slug_from_title(normalized_title)}",
         year_ad=roc_year + 1911,
@@ -156,7 +116,7 @@ def parse_listing_page(html: str) -> CeecListingPage:
     plain_text = _plain_text_from_html(normalized_html)
     total_pages_match = _TOTAL_PAGES_RE.search(plain_text)
     total_pages = int(total_pages_match.group(1)) if total_pages_match else 1
-    parser = _ListingTokenParser()
+    parser = ListingTokenParser()
     parser.feed(normalized_html)
     entries: list[CeecEntry] = []
     current_entry: CeecEntry | None = None

@@ -582,6 +582,19 @@ def sync_exam_pages(
     retained_sources = _retained_source_files(previous_pages or [])
     client_provider_id = getattr(client, "provider_id", "")
 
+    def download_failure(
+        page: SourceExamPage, request: _MirrorRequest, message: str
+    ) -> SyncFailure:
+        return SyncFailure(
+            stage="download",
+            source_exam_id=page.source_exam_id,
+            year_roc=page.year_roc,
+            paper_code=request.paper_code,
+            file_type=request.file_type,
+            url=request.url,
+            message=message,
+        )
+
     for exam_code, year_ad in exam_codes:
         try:
             page = retry_network(partial(client.fetch_exam_page, exam_code, year_ad))
@@ -629,16 +642,10 @@ def sync_exam_pages(
                 _assign_mirrored_file(request, stored, mirror_base_url, mirror_metadata)
             else:
                 failures.append(
-                    SyncFailure(
-                        stage="download",
-                        source_exam_id=page.source_exam_id,
-                        year_roc=page.year_roc,
-                        paper_code=request.paper_code,
-                        file_type=request.file_type,
-                        url=request.url,
-                        message=(
-                            "Retained attachment could not be verified; acquisition was skipped"
-                        ),
+                    download_failure(
+                        page,
+                        request,
+                        "Retained attachment could not be verified; acquisition was skipped",
                     )
                 )
 
@@ -716,17 +723,7 @@ def sync_exam_pages(
                         review_queue.append(_held_review(held, client_provider_id, page, request))
                         _assign_retained(request, mirror_store, mirror_base_url, mirror_metadata)
                     except Exception as exc:
-                        failures.append(
-                            SyncFailure(
-                                stage="download",
-                                source_exam_id=page.source_exam_id,
-                                year_roc=page.year_roc,
-                                paper_code=request.paper_code,
-                                file_type=request.file_type,
-                                url=request.url,
-                                message=str(exc),
-                            )
-                        )
+                        failures.append(download_failure(page, request, str(exc)))
 
                 # Only fetches run on workers. All MirrorStore access stays on
                 # this thread because its dedupe index is mutable state.
@@ -769,17 +766,7 @@ def sync_exam_pages(
                             _assign_retained(
                                 request, mirror_store, mirror_base_url, mirror_metadata
                             )
-                        failures.append(
-                            SyncFailure(
-                                stage="download",
-                                source_exam_id=page.source_exam_id,
-                                year_roc=page.year_roc,
-                                paper_code=request.paper_code,
-                                file_type=request.file_type,
-                                url=request.url,
-                                message=str(exc),
-                            )
-                        )
+                        failures.append(download_failure(page, request, str(exc)))
 
         normalized_input_papers = [
             ParsedPaper(

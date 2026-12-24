@@ -40,14 +40,6 @@ class SitePaths:
     bundle_dir: Path
 
 
-@dataclass(frozen=True)
-class LegacyPaths:
-    data_dir: Path
-    bundles_path: Path
-    release_assets_path: Path
-    bundle_dir: Path
-
-
 def provider_paths(repo_root: Path, provider_id: str) -> ProviderPaths:
     data_dir = repo_root / "data" / "providers" / provider_id
     return ProviderPaths(
@@ -74,13 +66,4 @@ def site_paths(repo_root: Path, site_id: str) -> SitePaths:
         release_assets_path=data_dir / "release-assets.json",
         frontend_bundles_path=data_dir / "frontend-bundles.json",
         bundle_dir=repo_root / "bundles" / "sites" / site_id,
-    )
-
-
-def legacy_paths(repo_root: Path) -> LegacyPaths:
-    return LegacyPaths(
-        data_dir=repo_root / "data",
-        bundles_path=repo_root / "data" / "bundles.json",
-        release_assets_path=repo_root / "data" / "release-assets.json",
-        bundle_dir=repo_root / "bundles",
     )
