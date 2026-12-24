@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import subprocess
 import time
@@ -1693,6 +1694,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Commands hold millions of live catalog records. The default threshold made
+    # the collector rescan them all, for about a quarter of a publication's time.
+    gc.set_threshold(200_000, 50, 100)
     parser = build_parser()
     args = parser.parse_args(argv)
     handler = cast(Callable[[argparse.Namespace], int], args.handler)

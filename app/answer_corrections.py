@@ -143,22 +143,23 @@ def validate_corrections(
         for entry in load_source_revisions(provider)
         if entry["record_type"] == "paper"
     )
+    locators: dict[tuple[str | int, ...], list[str]] = {fact.source_key: [] for fact in facts}
+    for paper, key in records:
+        if paper["file_type"] not in allowed_roles:
+            continue
+        source_key = (
+            paper["source_exam_id"],
+            paper["year_roc"],
+            paper["category_code"],
+            paper["subject_code"],
+            paper["subject_name_raw"],
+            paper["download_url_source"],
+            paper["checksum"],
+        )
+        if source_key in locators:
+            locators[source_key].append(key)
     for fact in facts:
-        matches = [
-            key
-            for paper, key in records
-            if paper["file_type"] in allowed_roles
-            and (
-                paper["source_exam_id"],
-                paper["year_roc"],
-                paper["category_code"],
-                paper["subject_code"],
-                paper["subject_name_raw"],
-                paper["download_url_source"],
-                paper["checksum"],
-            )
-            == fact.source_key
-        ]
+        matches = locators[fact.source_key]
         if not matches:
             raise ValueError(f"{fact.source_exam_id}/{fact.subject_code}: native anchor missing")
         if verify_mirror:

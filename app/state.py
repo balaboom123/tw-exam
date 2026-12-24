@@ -477,10 +477,7 @@ def _load_catalog_dir(
     papers_dir: Path, review_queue_path: Path, provider_id: str = ""
 ) -> NormalizedCatalog:
     papers = [
-        NormalizedPaper(
-            provider_id=paper.get("provider_id", provider_id),
-            **{k: v for k, v in paper.items() if k != "provider_id"},
-        )
+        NormalizedPaper(**{"provider_id": provider_id, **paper})
         for paper in _load_json_dir(papers_dir)
     ]
     review_queue = decode_review_queue(_load_json(review_queue_path), provider_id)

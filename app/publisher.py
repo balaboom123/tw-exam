@@ -317,8 +317,7 @@ def apply_bundle_download_urls(
             bundle_index.setdefault(legacy_id, updated_bundle)
 
     updated_papers = [
-        replace(
-            paper,
+        paper.evolve(
             download_url_bundle=bundle_index[_paper_bundle_key(paper)].download_url
             if _paper_bundle_key(paper) in bundle_index
             else "",

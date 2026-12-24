@@ -10,14 +10,14 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from app.bundler import _bundle_asset_name, _legacy_asset_names, public_bundle_ids
 from app.classification import ExamIdentity, classify_normalized_paper, identity_fields
 from app.mirror_repair import colliding_mirror_records
-from app.models import BundleAsset, NormalizedCatalog
+from app.models import BundleAsset, NormalizedCatalog, NormalizedPaper
 from app.normalizer import (
     _derive_canonical,
     load_alias_rules,
@@ -51,6 +51,13 @@ def _jsonify_signature(value: dict[str, Any]) -> dict[str, Any]:
         "source_exam_ids": sorted(value["source_exam_ids"]),
         "raw_categories": sorted(value["raw_categories"]),
     }
+
+
+def _planned_paper(paper: NormalizedPaper, identity: ExamIdentity) -> NormalizedPaper:
+    """Read-only plans copy a paper only when its stored bundle is out of date."""
+    if paper.bundle_id == identity.bundle_id:
+        return paper
+    return paper.evolve(bundle_id=identity.bundle_id)
 
 
 def build_catalog_audit(
@@ -268,7 +275,7 @@ def build_catalog_audit(
             identity.bundle_id,
             {"papers": [], "identity": identity},
         )
-        group["papers"].append(replace(paper, bundle_id=identity.bundle_id))
+        group["papers"].append(_planned_paper(paper, identity))
 
     public_planned_groups = []
     material_review_groups = []
@@ -504,7 +511,7 @@ def _publication_backlog_from_classified(
             identity.bundle_id,
             {"provider_ids": set(), "record_count": 0},
         )
-        planning_papers.append(replace(paper, bundle_id=identity.bundle_id))
+        planning_papers.append(_planned_paper(paper, identity))
         group["provider_ids"].add(paper.provider_id)
         group["record_count"] += 1
 

@@ -13,8 +13,8 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
-from dataclasses import asdict, dataclass
-from functools import lru_cache
+from dataclasses import dataclass
+from functools import cached_property, lru_cache
 from typing import Any
 
 from app.hakka_identity import hakka_conflict_reason, hakka_dialect, hakka_level
@@ -60,7 +60,7 @@ class ExamIdentity:
     level_label: str
     track_label: str
 
-    @property
+    @cached_property
     def signature(self) -> str:
         variants = ",".join(self.variant_ids) or NOT_APPLICABLE
         return "|".join(
@@ -75,12 +75,6 @@ class ExamIdentity:
                 self.stage_id,
             )
         )
-
-    def to_dict(self) -> dict[str, Any]:
-        payload = asdict(self)
-        payload["variant_ids"] = list(self.variant_ids)
-        payload["classification_signature"] = self.signature
-        return payload
 
 
 _TRACK_ALIASES = {

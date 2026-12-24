@@ -704,7 +704,7 @@ def renormalize_catalog(
             fields = identity_fields(identity)
         if paper.source_material is not None:
             fields["schema_version"] = 3
-        paper = replace(paper, canonical_id=canonical_id, canonical_name=canonical_name, **fields)
+        paper = paper.evolve(canonical_id=canonical_id, canonical_name=canonical_name, **fields)
         if collect_reviews and (
             needs_review or (identity is not None and identity.confidence == "review")
         ):
