@@ -30,9 +30,7 @@ from app.providers.base import DownloadedFile, ResponseMetadata
 from app.providers.http import Http
 
 BASE_URL = "https://www.cpc.com.tw/"
-DOWNLOAD_BASE_URL = "https://ws.cpc.com.tw/"
 PHD_PAGE_URL = "https://www.cpc.com.tw/News_Content/29/838"
-HIRING_PAGE_URL = "https://www.cpc.com.tw/News_Content/29/837"
 USER_AGENT = "Mozilla/5.0 (compatible; cpc-recruit-mirror/1.0)"
 CANONICAL_CATEGORY = "中油新進博士級人員甄試"
 
@@ -282,29 +280,6 @@ def _charset_from_content_type(content_type: str) -> str | None:
 def _charset_from_html_bytes(body: bytes) -> str | None:
     match = _HTML_CHARSET_RE.search(body)
     return match.group(1).decode("ascii", "ignore") if match else None
-
-
-def _decode_html_bytes(body: bytes, content_type: str) -> str:
-    encodings = [
-        _charset_from_content_type(content_type),
-        _charset_from_html_bytes(body),
-        "cp950",
-        "big5",
-        "utf-8",
-    ]
-    seen: set[str] = set()
-    for enc in encodings:
-        if not enc:
-            continue
-        key = enc.lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        try:
-            return body.decode(enc)
-        except (LookupError, UnicodeDecodeError):
-            continue
-    return body.decode("utf-8", "replace")
 
 
 def _filename_from_disposition(header: str) -> str | None:

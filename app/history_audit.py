@@ -460,13 +460,6 @@ def build_history_coverage_audit(
     }
 
 
-def write_history_coverage_audit(report: dict[str, Any], output: Path) -> None:
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-
-
 def history_audit_exit_code(report: dict[str, Any], *, strict: bool) -> int:
     if not strict:
         return 0

@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-import hashlib
 import re
 from urllib.parse import parse_qs, urlsplit
 
-from app.models import ExamOption, ParsedPaper, SourceExamPage
-from app.providers.base import DownloadedFile, ResponseMetadata
-from app.providers.http import Http, links, request_url
+from app.providers.base import DownloadedFile
+from app.providers.http import links, request_url
 from app.providers.taipei_downloads import PaperDownload as TaipeiElementaryDownload
+from app.providers.taipei_downloads import TaipeiRecruitClient, official_pdf_downloads, subject_code
 from app.providers.taipei_downloads import download_name as _decode_download_name
-from app.providers.taipei_downloads import group_paper_files, official_pdf_downloads
 from app.providers.teacher_recruit_taipei_elementary.evidence import annual_exams
 
 USER_AGENT = "Mozilla/5.0 (compatible; teacher-recruit-taipei-elementary-mirror/1.0)"
@@ -39,13 +37,6 @@ def _subject_name(file_name: str) -> str:
     return value.strip(" _-")
 
 
-def _subject_code(subject_name: str) -> str:
-    if subject_name in SUBJECT_CODES:
-        return SUBJECT_CODES[subject_name]
-    digest = hashlib.sha1(subject_name.encode("utf-8")).hexdigest()[:8]
-    return f"subject-{digest}"
-
-
 def parse_downloads(html: str, *, page_url: str) -> list[TaipeiElementaryDownload]:
     downloads: list[TaipeiElementaryDownload] = []
     for file_name, url in official_pdf_downloads(html, page_url=page_url):
@@ -55,7 +46,7 @@ def parse_downloads(html: str, *, page_url: str) -> list[TaipeiElementaryDownloa
         downloads.append(
             TaipeiElementaryDownload(
                 subject_name=subject_name,
-                subject_code=_subject_code(subject_name),
+                subject_code=subject_code(subject_name, SUBJECT_CODES),
                 file_type="question_answer",
                 url=url,
             )
@@ -63,28 +54,21 @@ def parse_downloads(html: str, *, page_url: str) -> list[TaipeiElementaryDownloa
     return downloads
 
 
-class TaipeiElementaryRecruitClient:
+class TaipeiElementaryRecruitClient(TaipeiRecruitClient):
     provider_id = "teacher_recruit_taipei_elementary"
+    programme = "Taipei elementary"
+    category = CANONICAL_CATEGORY
+    user_agent = USER_AGENT
+    known_article_urls = ARTICLE_URLS_BY_YEAR
+    parse_downloads = staticmethod(parse_downloads)
 
     def __init__(
         self,
         article_urls_by_year: dict[int, str] | None = None,
         article_html_by_year: dict[int, str] | None = None,
     ) -> None:
-        self.article_urls_by_year = article_urls_by_year or ARTICLE_URLS_BY_YEAR
-        self.article_html_by_year = article_html_by_year or {}
-        self.http = Http(self.provider_id, max_attempts=1, user_agent=USER_AGENT)
+        super().__init__(article_urls_by_year, article_html_by_year)
         self.notice_html_by_url: dict[str, str] = {}
-
-    def _fetch_text(self, url: str) -> str:
-        return self.http.get_text(request_url(url), encoding="utf-8-sig")
-
-    def _article_html(self, year_ad: int) -> str:
-        if year_ad not in self.article_html_by_year:
-            self.article_html_by_year[year_ad] = self._fetch_text(
-                self.article_urls_by_year[year_ad]
-            )
-        return self.article_html_by_year[year_ad]
 
     def pdf_downloads(self, page_url: str) -> list[tuple[str, str]]:
         year = next((y for y, url in self.article_urls_by_year.items() if url == page_url), None)
@@ -110,62 +94,6 @@ class TaipeiElementaryRecruitClient:
                 ):
                     downloads.append((name, url))
         return list(dict.fromkeys(downloads))
-
-    def discover_available_years(self) -> list[int]:
-        return sorted(self.article_urls_by_year, reverse=True)
-
-    def discover_exams(self, year_ad: int) -> list[ExamOption]:
-        if year_ad not in self.article_urls_by_year:
-            return []
-        year_roc = year_ad - 1911
-        return [
-            ExamOption(
-                code=f"teacher-recruit-taipei-elementary-{year_roc}",
-                year_ad=year_ad,
-                year_roc=year_roc,
-                label=f"{year_roc}學年度{CANONICAL_CATEGORY}",
-            )
-        ]
-
-    def build_discovery_year_url(self, year_ad: int) -> str:
-        return self.article_urls_by_year[year_ad]
-
-    def build_discovery_exam_url(self, exam_code: str, year_ad: int) -> str:
-        expected_code = f"teacher-recruit-taipei-elementary-{year_ad - 1911}"
-        if exam_code != expected_code:
-            raise ValueError(
-                f"Unexpected Taipei elementary discovery exam code for {year_ad}: {exam_code}"
-            )
-        return self.article_urls_by_year[year_ad]
-
-    def fetch_exam_page(self, exam_code: str, year_ad: int) -> SourceExamPage:
-        year_roc = year_ad - 1911
-        page_url = self.build_discovery_exam_url(exam_code, year_ad)
-        papers_by_subject = group_paper_files(
-            parse_downloads(self._article_html(year_ad), page_url=page_url)
-        )
-        papers = [
-            ParsedPaper(
-                category_raw=CANONICAL_CATEGORY,
-                category_code=str(year_roc),
-                subject_code=subject_code,
-                subject_name_raw=subject_name,
-                files=files,
-            )
-            for (subject_code, subject_name), files in sorted(papers_by_subject.items())
-        ]
-        return SourceExamPage(
-            source_exam_id=exam_code,
-            year_ad=year_ad,
-            year_roc=year_roc,
-            exam_name_raw=f"{year_roc}學年度{CANONICAL_CATEGORY}",
-            attachments=[],
-            papers=papers,
-            provider_id=self.provider_id,
-        )
-
-    def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(request_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
         download = self.http.download(request_url(url), content_disposition_name=False)
