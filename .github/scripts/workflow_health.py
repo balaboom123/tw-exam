@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
@@ -46,13 +47,24 @@ def _repository() -> str:
 
 
 def _gh_api(path: str, *args: str) -> object:
-    completed = subprocess.run(
-        ["gh", "api", path, *args],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    return json.loads(completed.stdout or "null")
+    """Read one endpoint, retrying because a single failed read used to end the audit."""
+    for wait in (5, 20, None):
+        try:
+            completed = subprocess.run(
+                ["gh", "api", path, *args],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        except subprocess.CalledProcessError as error:
+            message = (error.stderr or "").strip()
+            print(f"gh api {path} failed: {message}", file=sys.stderr, flush=True)
+            if wait is None or "HTTP 404" in message:
+                raise
+            time.sleep(wait)
+        else:
+            return json.loads(completed.stdout or "null")
+    raise AssertionError("unreachable retry state")
 
 
 def _issue_title(workflow: str) -> str:

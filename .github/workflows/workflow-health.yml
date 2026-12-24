@@ -18,7 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /catalog/mappings/publication-quarantine.json
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
