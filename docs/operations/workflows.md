@@ -76,7 +76,8 @@ workflows, its single workflow-health issue retain the operational evidence
 while the last deployable provider state stays checked in. Pages deploys after
 completed sync runs, including runs with failed matrix legs; cancelled runs are
 skipped. The daily Pages backstop deploys the current site feed. Any Pages run
-except a manual one stops early when its commit is already live. CI and the generated-state commit guard own the Python and catalog gates.
+except a manual one stops early when its commit is already live. A deploy is tried
+up to three times, because GitHub can list the uploaded artifact late. CI and the generated-state commit guard own the Python and catalog gates.
 
 ## Health reporting
 
@@ -94,8 +95,21 @@ A successful run also raises an issue when its duration exceeds three times
 the median of at least three prior successful runs (up to ten are checked).
 Duration counts the minutes the run's jobs spent executing steps, so time a job
 waits for the shared site-publication lock does not count as slowness.
+A run over that limit is then compared with earlier runs that executed the same
+steps, when at least three exist, so a sync that found new papers is not judged
+against checks that found nothing.
 The issue points to the latest slow run; the next normal-duration success
 closes it.
+
+`.github/known-outages.json` lists sources that are known to be down. A sync that
+ends with exactly the listed error leaves its group green, keeps the existing
+data, and publishes nothing. Any other failure, or the same one after `review_by`,
+fails as usual. The daily pass opens a `known-outage-review` issue when the review
+date passes or the source syncs again
+([decision](../decisions/ADR-2026-12-24-fresher-steadier-syncs.md)).
+
+`live-check` opens the published site every day, follows it to its data, and
+downloads a rotating sample of 30 ZIPs to compare with their committed checksums.
 
 The same pass uses each workflow's schedule to set a staleness window and
 accepts a successful full manual rerun on `main` as recovery. Provider-only

@@ -47,6 +47,7 @@ uv run python scripts/validate_docs.py --check
 | [`decisions/ADR-2026-11-09-tocfl-manual-sync.md`](decisions/ADR-2026-11-09-tocfl-manual-sync.md) | ADR-2026-11-09: sync TOCFL manually from the local mirror |
 | [`decisions/ADR-2026-12-23-incremental-ci.md`](decisions/ADR-2026-12-23-incremental-ci.md) | ADR-2026-12-23: publish, back up and check only what a sync changed |
 | [`decisions/ADR-2026-12-23-post-recruit-local-sync.md`](decisions/ADR-2026-12-23-post-recruit-local-sync.md) | ADR-2026-12-23: sync post_recruit from the maintainer's machine |
+| [`decisions/ADR-2026-12-24-fresher-steadier-syncs.md`](decisions/ADR-2026-12-24-fresher-steadier-syncs.md) | ADR-2026-12-24: check sources more often and survive temporary faults |
 | [`operations/catalog-audit.md`](operations/catalog-audit.md) | Catalog audit |
 | [`operations/ci-cd-and-release.md`](operations/ci-cd-and-release.md) | CI/CD and release |
 | [`operations/commands.md`](operations/commands.md) | Command reference |
