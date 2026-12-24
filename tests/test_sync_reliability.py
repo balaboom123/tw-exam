@@ -211,3 +211,66 @@ def test_a_busy_run_is_compared_with_other_busy_runs(health, monkeypatch):
     # Without enough similar runs, the plain comparison still raises the alarm.
     costs[0], costs[17] = (30, busy), (2, idle)
     assert health._slow_run("o/r", 1, {"id": 0}) == (30, 2)
+
+
+@pytest.fixture
+def live(monkeypatch):
+    module = _script("live_check")
+    monkeypatch.setattr(module.time, "sleep", lambda _seconds: None)
+    return module
+
+
+def _zip(text="paper"):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("a.txt", text)
+    return buffer.getvalue()
+
+
+def _site(files):
+    bundles = [{"tag": "t-1", "asset": name} for name in sorted(files)]
+    pages = {
+        "https://x/s/": b'<script type="module" src="/s/assets/main-1.js"></script>',
+        "https://x/s/assets/main-1.js": b"fetch(`/s/data/bundles-0a1b.json`)",
+        "https://x/s/data/bundles-0a1b.json": json.dumps({"repo": "o/r", "bundles": bundles}).encode(),
+    }
+    return pages | {f"https://github.com/o/r/releases/download/t-1/{n}": c for n, c in files.items()}
+
+
+@pytest.mark.parametrize("fault", ["none", "missing", "wrong bytes", "corrupt new file"])
+def test_live_check_finds_a_broken_download(live, monkeypatch, fault):
+    good = _zip()
+    files = {"a.zip": good, "b.zip": good}
+    digest = live.hashlib.sha256(good).hexdigest()
+    inventory = {"assets": [{"asset_name": n, "checksum": digest} for n in files]}
+    pages = _site(files)
+    broken = "https://github.com/o/r/releases/download/t-1/b.zip"
+    if fault == "missing":
+        del pages[broken]
+    elif fault == "wrong bytes":
+        pages[broken] = _zip("other")
+    elif fault == "corrupt new file":
+        inventory["assets"].pop()
+        pages[broken] = good.replace(b"paper", b"PAPER")
+
+    def urlopen(url, timeout):
+        if url not in pages:
+            raise URLError("not found")
+        return io.BytesIO(pages[url])
+
+    monkeypatch.setattr(live, "urlopen", urlopen)
+    assert live.check("https://x/s/", inventory, 30, 1) == (0 if fault == "none" else 1)
+
+
+def test_live_check_fails_when_the_page_has_no_data(live, monkeypatch):
+    monkeypatch.setattr(live, "fetch", lambda _url: b"<html></html>")
+    with pytest.raises(ValueError, match="no bundle data"):
+        live.live_feed("https://x/s/")
+
+
+def test_live_check_rotates_through_every_download(live):
+    feed = {"bundles": [
+        {"tag": "t", "asset": f"{i}.zip", "parts": [{"tag": "t", "asset": f"{i}-p.zip"}]} for i in range(7)
+    ]}
+    seen = {item for day in range(5) for item in live.sample(feed, 3, day)}
+    assert len(seen) == 14
