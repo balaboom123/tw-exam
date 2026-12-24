@@ -943,6 +943,7 @@ class WorkflowHealthTest(unittest.TestCase):
                 mock.patch.object(module, "_scheduled_workflows", return_value=[]), \
                 mock.patch.object(module, "quarantine_reviews", return_value=0), \
                 mock.patch.object(module, "outage_reviews", return_value=0), \
+                mock.patch.object(module, "held_paper_reviews", return_value=0), \
                 mock.patch.object(module, "close_orphaned_issues", return_value=0) as cleanup:
             self.assertEqual(module.housekeeping(), 0)
         live = cleanup.call_args.args[1]
@@ -994,6 +995,7 @@ class WorkflowHealthTest(unittest.TestCase):
                 mock.patch.object(module, "_gh_api", return_value=issues), \
                 mock.patch.object(module, "quarantine_reviews", return_value=0), \
                 mock.patch.object(module, "outage_reviews", return_value=0), \
+                mock.patch.object(module, "held_paper_reviews", return_value=0), \
                 mock.patch.object(module, "_close") as close_mock:
             module.housekeeping()
         close_mock.assert_not_called()
