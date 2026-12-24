@@ -121,8 +121,10 @@ def test_health_checkout_contains_every_file_the_audit_reads(health, tmp_path):
         path.relative_to(REPO_ROOT).as_posix()
         for path in (
             health.QUARANTINE_PATH,
+            health.OUTAGES_PATH,
             Path(health.__file__),
             WORKFLOWS / "ci.yml",
+            health.PROVIDERS_DIR / "moex" / "sync-status.json",
         )
     ]
     for path in needed:
@@ -136,3 +138,60 @@ def test_health_checkout_contains_every_file_the_audit_reads(health, tmp_path):
         input="\n".join(needed), capture_output=True, text=True, cwd=REPO_ROOT, check=True,
     ).stdout.splitlines()
     assert kept == needed
+
+
+def test_only_the_listed_failure_counts_as_a_known_outage(health):
+    day = date(2027, 1, 31)
+    assert health.is_known_outage(TAINAN, f"Loading\n{TIMEOUT}\n", day)
+    assert not health.is_known_outage(TAINAN, TIMEOUT, date(2027, 2, 1))
+    assert not health.is_known_outage(TAINAN, TIMEOUT.replace("timed out", "HTTP Error 403"), day)
+    assert not health.is_known_outage(TAINAN, f"{TIMEOUT}\nTraceback: boom", day)
+    assert not health.is_known_outage("twc_recruit", TIMEOUT, day)
+    assert not health.is_known_outage(TAINAN, "", day)
+
+
+def test_known_outage_command_decides_the_leg(health, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(health, "datetime", SimpleNamespace(
+        now=lambda _zone: SimpleNamespace(date=lambda: date(2026, 12, 24))))
+    log = tmp_path / "sync.log"
+    command = ["known-outage", "--provider", TAINAN, "--log", str(log)]
+    assert health.main(command) == 1
+    log.write_text("Completed with 1 failure(s).", encoding="utf-8")
+    assert health.main(command) == 1
+    log.write_text(TIMEOUT, encoding="utf-8")
+    assert health.main(command) == 0
+    assert "::warning" in capsys.readouterr().out
+
+
+def test_a_known_outage_keeps_the_leg_green_but_never_publishes():
+    jobs = _workflow("_sync-provider.yml")["jobs"]
+    sync = next(step for step in jobs["sync"]["steps"] if step.get("id") == "sync")
+    assert "set -o pipefail" in sync["run"]
+    assert jobs["sync"]["outputs"]["synced"] == "${{ steps.sync.outcome == 'success' }}"
+    assert "needs.sync.outputs.synced == 'true'" in jobs["publish"]["if"]
+
+
+def test_outages_are_reported_on_recovery_and_after_their_review_date(health, tmp_path):
+    entry = {"provider_id": TAINAN, "error": "x", "since": "2026-11-09", "review_by": "2027-01-31"}
+    listed = tmp_path / "outages.json"
+    listed.write_text(json.dumps([entry]), encoding="utf-8")
+    assert health.outage_findings(date(2027, 1, 31), listed, tmp_path) == []
+    assert "review date has passed" in health.outage_findings(date(2027, 2, 1), listed, tmp_path)[0]
+    status = tmp_path / TAINAN / "sync-status.json"
+    status.parent.mkdir()
+    status.write_text(json.dumps({"events": {"a": "2026-10-01T00:00:00Z"}}), encoding="utf-8")
+    assert health.outage_findings(date(2026, 12, 24), listed, tmp_path) == []
+    status.write_text(json.dumps({"events": {"a": "2026-12-25T00:00:00Z"}}), encoding="utf-8")
+    assert "synced again on 2026-12-25" in health.outage_findings(date(2026, 12, 26), listed, tmp_path)[0]
+
+
+def test_an_outage_review_opens_updates_and_closes_one_issue(health, monkeypatch):
+    calls = []
+    for name in ("_create_issue", "_replace_issue_body", "_close"):
+        monkeypatch.setattr(health, name, lambda *args, name=name: calls.append((name, args[1])))
+    for findings, existing in ((["a"], None), (["a"], {"number": 5, "body": "old"}), ([], {"number": 5})):
+        monkeypatch.setattr(health, "outage_findings", lambda _today, findings=findings: findings)
+        monkeypatch.setattr(health, "_open_health_issue", lambda *_args, existing=existing: existing)
+        assert health.outage_reviews() == 0
+    assert calls == [("_create_issue", "known-outage-review"), ("_replace_issue_body", 5), ("_close", 5)]
+    assert "known-outage-review" in health.NON_WORKFLOW_ISSUES

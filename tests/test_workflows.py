@@ -942,6 +942,7 @@ class WorkflowHealthTest(unittest.TestCase):
         with mock.patch.dict(module.os.environ, {"GITHUB_REPOSITORY": "o/r"}), \
                 mock.patch.object(module, "_scheduled_workflows", return_value=[]), \
                 mock.patch.object(module, "quarantine_reviews", return_value=0), \
+                mock.patch.object(module, "outage_reviews", return_value=0), \
                 mock.patch.object(module, "close_orphaned_issues", return_value=0) as cleanup:
             self.assertEqual(module.housekeeping(), 0)
         live = cleanup.call_args.args[1]
@@ -992,6 +993,7 @@ class WorkflowHealthTest(unittest.TestCase):
                 mock.patch.object(module, "_scheduled_workflows", return_value=[]), \
                 mock.patch.object(module, "_gh_api", return_value=issues), \
                 mock.patch.object(module, "quarantine_reviews", return_value=0), \
+                mock.patch.object(module, "outage_reviews", return_value=0), \
                 mock.patch.object(module, "_close") as close_mock:
             module.housekeeping()
         close_mock.assert_not_called()
@@ -1703,7 +1705,9 @@ class ProviderMatrixWorkflowTests(unittest.TestCase):
         self.assertIn("steps.durable.outputs.cacheable == 'true'", save['if'])
         self.assertLess(steps.index(artifact), steps.index(fail))
         self.assertEqual(fail["if"], "${{ steps.sync.outcome == 'failure' }}")
-        self.assertEqual(fail["run"], "exit 1")
+        self.assertIn("workflow_health.py known-outage", fail["run"])
+        self.assertNotIn("||", fail["run"])
+        self.assertNotIn("continue-on-error", fail)
         self.assertFalse(any("commit-and-push" in step.get("run", "") for step in steps))
 
     def test_restricted_sources_save_private_cache_without_uploading_public_snapshots(self) -> None:
@@ -1757,7 +1761,10 @@ class ProviderMatrixWorkflowTests(unittest.TestCase):
     def test_all_site_writers_queue_against_current_main(self) -> None:
         job = self.reusable["jobs"]["publish"]
         self.assertEqual(job["needs"], "sync")
-        self.assertIn("needs.sync.result == 'success' || !inputs.publish", job["if"])
+        self.assertIn(
+            "((needs.sync.result == 'success' && needs.sync.outputs.synced == 'true') || !inputs.publish)",
+            job["if"],
+        )
         self.assertIn("needs.sync.outputs.snapshot == 'true'", job["if"])
         self.assertEqual(job["permissions"]["contents"], "write")
         writers = [job] + [self.workflows[name] for name in (

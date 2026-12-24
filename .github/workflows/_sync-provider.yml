@@ -49,6 +49,7 @@ jobs:
     outputs:
       base: ${{ steps.baseline.outputs.sha }}
       snapshot: ${{ steps.snapshot.outcome == 'success' }}
+      synced: ${{ steps.sync.outcome == 'success' }}
       changed: ${{ steps.changes.outputs.changed }}
       artifact_name: ${{ steps.baseline.outputs.artifact_name }}
       cache_key: ${{ steps.baseline.outputs.cache_key }}
@@ -118,7 +119,9 @@ jobs:
           if [ "${{ inputs.prune_orphaned_mirror }}" = "true" ]; then
             args+=(--prune-orphaned-mirror)
           fi
-          python -m app "${args[@]}"
+          mkdir -p .tmp
+          set -o pipefail
+          python -m app "${args[@]}" 2>&1 | tee .tmp/sync.log
 
       - name: Retain provider snapshot and failure evidence
         id: snapshot
@@ -205,14 +208,15 @@ jobs:
 
       - name: Surface sync failure
         if: ${{ steps.sync.outcome == 'failure' }}
-        run: exit 1
+        # Fails unless the sync ended with exactly the outage listed for this provider.
+        run: python .github/scripts/workflow_health.py known-outage --provider "$PROVIDER_ID" --log .tmp/sync.log
 
   publish:
     name: ${{ inputs.provider_id }} publication
     needs: sync
     # A failed public sync cannot publish. Provider-only failures still reach
     # the commit guard for diagnosis; it refuses unresolved partial state.
-    if: ${{ !cancelled() && needs.sync.outputs.snapshot == 'true' && needs.sync.outputs.changed != 'false' && (needs.sync.result == 'success' || !inputs.publish) }}
+    if: ${{ !cancelled() && needs.sync.outputs.snapshot == 'true' && needs.sync.outputs.changed != 'false' && ((needs.sync.result == 'success' && needs.sync.outputs.synced == 'true') || !inputs.publish) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

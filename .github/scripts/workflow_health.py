@@ -29,6 +29,11 @@ QUARANTINE_PATH = (
     Path(__file__).resolve().parents[2] / "catalog" / "mappings" / "publication-quarantine.json"
 )
 QUARANTINE_ISSUE = "quarantine-review"
+# Sources known to be down. A leg that fails with exactly the listed error stays
+# green until its review date, so its group can still show a new failure.
+OUTAGES_PATH = Path(__file__).resolve().parents[1] / "known-outages.json"
+OUTAGE_ISSUE = "known-outage-review"
+PROVIDERS_DIR = Path(__file__).resolve().parents[2] / "data" / "providers"
 SELF_WORKFLOW = "workflow-health.yml"
 HEALTH_LABEL = "workflow-health"
 # A short cancellation may be intentional deploy supersession. The daily audit
@@ -36,7 +41,7 @@ HEALTH_LABEL = "workflow-health"
 UNHEALTHY_CONCLUSIONS = ("failure", "timed_out")
 # Health issues that do not belong to a scheduled workflow and must survive
 # orphan cleanup.
-NON_WORKFLOW_ISSUES: tuple[str, ...] = (QUARANTINE_ISSUE,)
+NON_WORKFLOW_ISSUES: tuple[str, ...] = (QUARANTINE_ISSUE, OUTAGE_ISSUE)
 
 
 def _repository() -> str:
@@ -562,6 +567,56 @@ def overdue_quarantine_reviews(today: date, path: Path = QUARANTINE_PATH) -> lis
     )
 
 
+def is_known_outage(
+    provider_id: str, log: str, today: date, path: Path = OUTAGES_PATH
+) -> bool:
+    """Whether a sync ended with exactly the failure listed for its provider."""
+    last_line = (log.strip().splitlines() or [""])[-1]
+    return any(
+        entry["provider_id"] == provider_id
+        and today <= date.fromisoformat(entry["review_by"])
+        and last_line
+        == f"Provider {provider_id} discovery unavailable ({entry['error']}); "
+        "preserving existing provider state."
+        for entry in json.loads(path.read_text(encoding="utf-8"))
+    )
+
+
+def outage_findings(
+    today: date, path: Path = OUTAGES_PATH, providers_dir: Path = PROVIDERS_DIR
+) -> list[str]:
+    findings = []
+    for entry in json.loads(path.read_text(encoding="utf-8")):
+        provider_id = entry["provider_id"]
+        status = providers_dir / provider_id / "sync-status.json"
+        events = json.loads(status.read_text(encoding="utf-8"))["events"] if status.is_file() else {}
+        synced = max(events.values(), default="")[:10]
+        if synced > entry["since"]:
+            findings.append(f"`{provider_id}` synced again on {synced}. Remove its entry.")
+        elif date.fromisoformat(entry["review_by"]) < today:
+            findings.append(
+                f"`{provider_id}` has been down since {entry['since']} and its review date has "
+                "passed. Its sync fails visibly until you set a new `review_by` or remove the entry."
+            )
+    return findings
+
+
+def outage_reviews() -> int:
+    repository = _repository()
+    findings = outage_findings(datetime.now(timezone.utc).date())
+    existing = _open_health_issue(repository, OUTAGE_ISSUE)
+    if not findings:
+        if existing is not None:
+            _close(repository, existing["number"], "No known outage needs a review.")
+        return 0
+    body = "Review `.github/known-outages.json`:\n\n" + "\n".join(f"- {item}" for item in findings)
+    if existing is None:
+        _create_issue(repository, OUTAGE_ISSUE, body)
+    elif existing.get("body") != body:
+        _replace_issue_body(repository, existing["number"], body)
+    return 0
+
+
 def quarantine_reviews() -> int:
     repository = _repository()
     overdue = overdue_quarantine_reviews(datetime.now(timezone.utc).date())
@@ -590,6 +645,7 @@ def housekeeping() -> int:
     closed = close_orphaned_issues(repository, live)
     print(f"closed {closed} issue(s) for workflows that no longer exist")
     quarantine_reviews()
+    outage_reviews()
     return 0
 
 
@@ -607,7 +663,17 @@ def main(argv: list[str] | None = None) -> int:
     daily_parser = sub.add_parser("daily", help="Check latest outcomes and stale schedules")
     daily_parser.add_argument("--max-age-days", type=int, default=14)
 
+    outage_parser = sub.add_parser("known-outage", help="Accept only a sync's listed outage")
+    outage_parser.add_argument("--provider", required=True)
+    outage_parser.add_argument("--log", type=Path, required=True)
+
     args = parser.parse_args(argv)
+    if args.command == "known-outage":
+        log = args.log.read_text(encoding="utf-8") if args.log.is_file() else ""
+        if not is_known_outage(args.provider, log, datetime.now(timezone.utc).date()):
+            return 1
+        print(f"::warning title=Known outage::{args.provider} is still down; its data is unchanged.")
+        return 0
     if args.command == "report":
         return report(args.workflow, args.conclusion, args.run_url)
     if args.command == "daily":
