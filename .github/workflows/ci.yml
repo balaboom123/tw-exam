@@ -27,7 +27,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  # Each sync gets its own run. A later sync that changed nothing skips the
+  # catalog gates, so it must not cancel the checks of the sync before it.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_run' && github.run_id || github.event_name }}
   cancel-in-progress: true
 
 jobs:
