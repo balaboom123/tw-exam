@@ -61,6 +61,9 @@ Use the provider-scoped public Release snapshot helper described in
 [recovery](recovery.md#durable-provider-mirror-backup) to retain payloads beyond
 Actions cache eviction. A mirror backup does not publish site bundles.
 
+Hosted syncs save their own backup. After refreshing an adapter with
+`hosted_runner_reachable = False` from your machine, save its backup yourself, unless the adapter forbids public backups; no schedule does it.
+
 ## Audit before publication
 
 ```bash
@@ -99,6 +102,7 @@ The frontend feed also projects reviewed source names/links and successful event
 | Health issue for `verify-archives` | A shard download or archive content check failed | Read the failed job log. For a confirmed ZIP/catalog mismatch, run `scripts/republish.sh`, then rerun the failed shard. Retry a failed download before republishing. |
 | Health issue "quarantine-review" | A quarantine entry passed its `review_by` date | Re-check the entry's evidence; remove the entry or set a new date in `catalog/mappings/publication-quarantine.json`. |
 | Health issue "known-outage-review" | A listed source recovered, or its review date passed | Remove its entry from `.github/known-outages.json`, or check the source and set a new `review_by`. |
+| Health issue "held-papers-review" | New papers are stored, but their category or level could not be identified | Run the `review-queue` command from the issue, then add the missing rule in `app/classification.py` and republish. |
 | Health issue for `live-check` | The published site or a sampled ZIP could not be opened, or a ZIP differs from its checksum | Open the job log for the address. Rerun `live-check`; if it fails again, follow the `verify-archives` row above for that ZIP, or redeploy Pages when the page itself fails. |
 | Health issue "no successful run within the last N days" | A schedule stopped firing or every run fails | Re-enable the workflow if disabled, then dispatch it by hand. [GitHub disables public-repository schedules after 60 days without activity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). |
 | A `review-queue.json` entry whose `classification_signature` starts with `unreviewed-source-file:` | The source added or replaced a file that has no reviewed record. Sync held back only that file; the rest of the provider published | Review the file named in `reason`. Add its record to the provider's mapping, or leave it held back. No sync is blocked meanwhile. |

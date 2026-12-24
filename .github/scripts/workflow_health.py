@@ -17,12 +17,18 @@ import os
 import subprocess
 import sys
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
 from itertools import islice
 from pathlib import Path
 from statistics import median
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from app.review_queue import decode_review_queue
 
 WORKFLOWS_DIR = Path(__file__).resolve().parents[1] / "workflows"
 QUARANTINE_PATH = (
@@ -33,7 +39,9 @@ QUARANTINE_ISSUE = "quarantine-review"
 # green until its review date, so its group can still show a new failure.
 OUTAGES_PATH = Path(__file__).resolve().parents[1] / "known-outages.json"
 OUTAGE_ISSUE = "known-outage-review"
-PROVIDERS_DIR = Path(__file__).resolve().parents[2] / "data" / "providers"
+PROVIDERS_DIR = ROOT / "data" / "providers"
+SITE_PATH = ROOT / "data" / "sites" / "default" / "frontend-bundles.json"
+HELD_ISSUE = "held-papers-review"
 SELF_WORKFLOW = "workflow-health.yml"
 HEALTH_LABEL = "workflow-health"
 # A short cancellation may be intentional deploy supersession. The daily audit
@@ -41,7 +49,7 @@ HEALTH_LABEL = "workflow-health"
 UNHEALTHY_CONCLUSIONS = ("failure", "timed_out")
 # Health issues that do not belong to a scheduled workflow and must survive
 # orphan cleanup.
-NON_WORKFLOW_ISSUES: tuple[str, ...] = (QUARANTINE_ISSUE, OUTAGE_ISSUE)
+NON_WORKFLOW_ISSUES: tuple[str, ...] = (QUARANTINE_ISSUE, OUTAGE_ISSUE, HELD_ISSUE)
 
 
 def _repository() -> str:
@@ -615,41 +623,77 @@ def outage_findings(
     return findings
 
 
-def outage_reviews() -> int:
+def held_papers(
+    today: date, providers_dir: Path = PROVIDERS_DIR, site_path: Path = SITE_PATH,
+    quarantine_path: Path = QUARANTINE_PATH,
+) -> list[str]:
+    """Recent exams with papers that wait for a decision and are not on the site."""
+    site = json.loads(site_path.read_text(encoding="utf-8"))
+    published = {bundle["id"] for bundle in site["bundles"]}
+    # A quarantined provider is withheld on purpose and has its own review date.
+    withheld = {
+        entry["provider_id"]
+        for entry in json.loads(quarantine_path.read_text(encoding="utf-8")).get("quarantine", [])
+    }
+    held: Counter[tuple[str, str, str]] = Counter()
+    for path in sorted(providers_dir.glob("*/review-queue.json")):
+        provider_id = path.parent.name
+        if provider_id in withheld:
+            continue
+        for item in decode_review_queue(json.loads(path.read_text(encoding="utf-8")), provider_id):
+            # Older exams are a known backlog; ROC years start in 1912.
+            if item.year_roc >= today.year - 1912 and item.bundle_id not in published:
+                held[provider_id, item.source_exam_id, item.raw_exam_name] += 1
+    return [
+        f"`{provider_id}` {exam} {name}: {count} group(s) waiting"
+        for (provider_id, exam, name), count in sorted(held.items())
+    ]
+
+
+def _keep_review_issue(name: str, body: str | None, resolved: str, *, announce: bool = False) -> int:
+    """Keep one open issue while ``body`` has something to review."""
     repository = _repository()
-    findings = outage_findings(datetime.now(timezone.utc).date())
-    existing = _open_health_issue(repository, OUTAGE_ISSUE)
-    if not findings:
+    existing = _open_health_issue(repository, name)
+    if body is None:
         if existing is not None:
-            _close(repository, existing["number"], "No known outage needs a review.")
-        return 0
-    body = "Review `.github/known-outages.json`:\n\n" + "\n".join(f"- {item}" for item in findings)
-    if existing is None:
-        _create_issue(repository, OUTAGE_ISSUE, body)
+            _close(repository, existing["number"], resolved)
+    elif existing is None:
+        _create_issue(repository, name, body)
     elif existing.get("body") != body:
         _replace_issue_body(repository, existing["number"], body)
+        # An edited body notifies nobody, so new entries also get a comment.
+        added = [line for line in body.splitlines() if line not in (existing.get("body") or "").splitlines()]
+        if announce and added:
+            _comment(repository, existing["number"], "New since the last check:\n\n" + "\n".join(added))
     return 0
 
 
+def held_paper_reviews() -> int:
+    held = held_papers(datetime.now(timezone.utc).date())
+    body = (
+        "These recent exams have papers that are stored but not on the site, because their "
+        "category or level needs a decision:\n\n" + "\n".join(f"- {item}" for item in held)
+        + "\n\nList the reasons with `uv run python -m app review-queue --provider <provider_id> "
+        "--output .tmp/reviews.json`."
+    ) if held else None
+    return _keep_review_issue(HELD_ISSUE, body, "No recent paper is waiting for a decision.", announce=True)
+
+
+def outage_reviews() -> int:
+    findings = outage_findings(datetime.now(timezone.utc).date())
+    body = "Review `.github/known-outages.json`:\n\n" + "\n".join(f"- {item}" for item in findings)
+    return _keep_review_issue(OUTAGE_ISSUE, body if findings else None, "No known outage needs a review.")
+
+
 def quarantine_reviews() -> int:
-    repository = _repository()
     overdue = overdue_quarantine_reviews(datetime.now(timezone.utc).date())
-    existing = _open_health_issue(repository, QUARANTINE_ISSUE)
-    if not overdue:
-        if existing is not None:
-            _close(repository, existing["number"], "No quarantine review is overdue.")
-        return 0
     body = (
         "Quarantine reviews are overdue for: "
         + ", ".join(f"`{provider}`" for provider in overdue)
         + ".\n\nRe-check each entry's evidence, then remove the entry or set a new "
         "`review_by` in `catalog/mappings/publication-quarantine.json`."
     )
-    if existing is None:
-        _create_issue(repository, QUARANTINE_ISSUE, body)
-    elif existing.get("body") != body:
-        _replace_issue_body(repository, existing["number"], body)
-    return 0
+    return _keep_review_issue(QUARANTINE_ISSUE, body if overdue else None, "No quarantine review is overdue.")
 
 
 def housekeeping() -> int:
@@ -660,6 +704,7 @@ def housekeeping() -> int:
     print(f"closed {closed} issue(s) for workflows that no longer exist")
     quarantine_reviews()
     outage_reviews()
+    held_paper_reviews()
     return 0
 
 

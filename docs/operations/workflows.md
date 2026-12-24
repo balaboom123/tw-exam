@@ -108,6 +108,11 @@ fails as usual. The daily pass opens a `known-outage-review` issue when the revi
 date passes or the source syncs again
 ([decision](../decisions/ADR-2026-12-24-fresher-steadier-syncs.md)).
 
+The same pass keeps a `held-papers-review` issue while an exam from this year or
+last year has papers that are stored but not on the site, because their category or
+level needs a decision. It comments when another exam joins the list. Quarantined
+providers and older exams are left out.
+
 `live-check` opens the published site every day, follows it to its data, and
 downloads a rotating sample of 30 ZIPs to compare with their committed checksums.
 

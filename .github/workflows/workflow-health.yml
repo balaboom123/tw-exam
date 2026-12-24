@@ -22,7 +22,10 @@ jobs:
           sparse-checkout: |
             /.github/
             /catalog/mappings/publication-quarantine.json
+            /app/
             /data/providers/*/sync-status.json
+            /data/providers/*/review-queue.json
+            /data/sites/default/frontend-bundles.json
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

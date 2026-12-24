@@ -1,5 +1,6 @@
 """Plant the faults that the sync, deploy and health workflows must survive."""
 
+import dataclasses
 import importlib.util
 import io
 import json
@@ -13,6 +14,9 @@ from urllib.error import URLError
 
 import pytest
 import yaml
+
+from app.models import ReviewItem
+from app.review_queue import encode_review_queue
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
@@ -125,6 +129,10 @@ def test_health_checkout_contains_every_file_the_audit_reads(health, tmp_path):
             Path(health.__file__),
             WORKFLOWS / "ci.yml",
             health.PROVIDERS_DIR / "moex" / "sync-status.json",
+            health.PROVIDERS_DIR / "moex" / "review-queue.json",
+            health.SITE_PATH,
+            REPO_ROOT / "app" / "review_queue.py",
+            REPO_ROOT / "app" / "models.py",
         )
     ]
     for path in needed:
@@ -195,6 +203,51 @@ def test_an_outage_review_opens_updates_and_closes_one_issue(health, monkeypatch
         assert health.outage_reviews() == 0
     assert calls == [("_create_issue", "known-outage-review"), ("_replace_issue_body", 5), ("_close", 5)]
     assert "known-outage-review" in health.NON_WORKFLOW_ISSUES
+
+
+def test_recent_papers_missing_from_the_site_are_listed(health, tmp_path):
+    def queue(provider, *items):
+        path = tmp_path / provider / "review-queue.json"
+        path.parent.mkdir()
+        reviews = [
+            ReviewItem(**{
+                field.name: "" for field in dataclasses.fields(ReviewItem)
+            } | {"provider_id": provider, "raw_category": str(n), "source_exam_id": exam,
+                 "raw_exam_name": "exam", "year_roc": year_roc, "bundle_id": bundle})
+            for n, (exam, year_roc, bundle) in enumerate(items)
+        ]
+        path.write_text(json.dumps(encode_review_queue(reviews, provider)), encoding="utf-8")
+
+    queue("moex", ("115200", 115, "held"), ("115200", 115, "held"), ("115110", 115, "live"),
+          ("114040", 114, "held"), ("094231", 94, "held"))
+    queue("sfi_cert", ("sfi", 115, "held"))
+    site, quarantine = tmp_path / "site.json", tmp_path / "quarantine.json"
+    site.write_text(json.dumps({"bundles": [{"id": "live"}]}), encoding="utf-8")
+    quarantine.write_text(json.dumps({"quarantine": [{"provider_id": "sfi_cert"}]}), encoding="utf-8")
+    assert health.held_papers(date(2026, 12, 24), tmp_path, site, quarantine) == [
+        "`moex` 114040 exam: 1 group(s) waiting", "`moex` 115200 exam: 2 group(s) waiting",
+    ]
+    # An exam held in December is still listed in January.
+    assert len(health.held_papers(date(2027, 1, 2), tmp_path, site, quarantine)) == 1
+
+
+def test_a_newly_held_exam_is_announced_once(health, monkeypatch):
+    calls, issue = [], {"value": None}
+    monkeypatch.setattr(health, "_open_health_issue", lambda *_args: issue["value"])
+    monkeypatch.setattr(health, "_create_issue", lambda _repo, name, body: (
+        calls.append(("open", name)), issue.update(value={"number": 7, "body": body})))
+    monkeypatch.setattr(health, "_replace_issue_body", lambda _repo, number, body: issue.update(value={"number": number, "body": body}))
+    monkeypatch.setattr(health, "_comment", lambda _repo, _number, body: calls.append(("comment", body)))
+    monkeypatch.setattr(health, "_close", lambda _repo, number, _body: calls.append(("close", number)))
+    for held in (["exam A"], ["exam A"], ["exam A", "exam B"], ["exam B"], []):
+        monkeypatch.setattr(health, "held_papers", lambda _today, held=held: held)
+        assert health.held_paper_reviews() == 0
+    assert calls == [
+        ("open", "held-papers-review"),
+        ("comment", "New since the last check:\n\n- exam B"),
+        ("close", 7),
+    ]
+    assert "held-papers-review" in health.NON_WORKFLOW_ISSUES
 
 
 def test_a_busy_run_is_compared_with_other_busy_runs(health, monkeypatch):
