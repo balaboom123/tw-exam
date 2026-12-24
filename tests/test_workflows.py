@@ -898,6 +898,7 @@ class LaunchCITest(unittest.TestCase):
         self.assertIn("needs: changes", catalog_job)
         self.assertIn("if: needs.changes.outputs.catalog == 'true'", catalog_job)
         self.assertIn("scripts/validate_docs.py --check", fast_job)
+        self.assertIn("scripts/check_project.py --junit .tmp/tests.xml", fast_job)
         self.assertIn("scripts/validate_publication.py", catalog_job)
 
 

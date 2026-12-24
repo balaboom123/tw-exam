@@ -91,7 +91,10 @@ jobs:
           uv run --frozen mypy app
 
       - name: Run fast Python tests
-        run: uv run --frozen python -m pytest -q -m "not repo_data" -n 4 --dist worksteal
+        run: uv run --frozen python -m pytest -q -m "not repo_data" -n 4 --dist worksteal --junitxml=.tmp/tests.xml -o junit_family=xunit1
+
+      - name: Check complexity, duplicates, unused code and slow tests
+        run: uv run --frozen python scripts/check_project.py --junit .tmp/tests.xml
 
       - name: Validate documentation projections
         run: |
@@ -125,7 +128,7 @@ jobs:
         run: uv sync --frozen
 
       - name: Run catalog-data tests
-        run: uv run --frozen python -m pytest -q -m repo_data
+        run: uv run --frozen python -m pytest -q -m repo_data -n 4 --dist worksteal
 
       - name: Run the fast tests against synced data
         # Many unmarked tests also read checked-in data, and no other job runs them after a sync.

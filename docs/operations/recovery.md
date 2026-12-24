@@ -249,8 +249,9 @@ provider tree. It preserves other providers and refuses to overwrite a nonempty
 provider mirror during operator restores. Snapshot formats v2 and v3 preserve hard-linked source payloads as
 links to earlier regular members within the same provider archive. Restore
 validates those targets and retains shared storage; symlinks, forward links,
-and link chains are rejected. Older v1 and v2 gzip archives remain readable. The derived
-root dedupe index is discarded after restore.
+and link chains are rejected. Older v1 and v2 gzip archives remain readable. An
+operator restore discards the derived root dedupe index; `hydrate` rebuilds it
+from the hashes that the restore computed.
 
 Sync workflows use `hydrate` inside their Actions workspace before acquisition.
 A restored or successfully backed-up mirror carries a local origin marker.

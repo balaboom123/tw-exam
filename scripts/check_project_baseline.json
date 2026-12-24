@@ -1,0 +1,32 @@
+{
+  "complexity": {
+    "app/bundler.py::build_bundles": 29,
+    "app/classification.py::_classify_paper_uncached": 124,
+    "app/classification.py::_moex_level": 30,
+    "app/classification.py::_moex_professional_qualification": 23,
+    "app/classification.py::_moex_series": 24,
+    "app/classification.py::_track_details": 23,
+    "app/cli.py::command_sync": 27,
+    "app/history_audit.py::build_history_coverage_audit": 32,
+    "app/providers/hce_nsysu/evidence.py::validate_native_selections": 26,
+    "app/providers/teacher_recruit_kaohsiung/evidence.py::_validate_exam": 32,
+    "app/providers/teacher_recruit_newtaipei/evidence.py::read_annual_exams": 21,
+    "app/providers/teacher_recruit_taipei_elementary/evidence.py::_validate_exam": 24,
+    "app/providers/tocfl_cert/evidence.py::read_native_catalog": 25,
+    "app/source_inventory.py::validate_source_inventory": 27,
+    "app/source_revisions.py::load_source_revisions": 21,
+    "app/sync.py::sync_exam_pages": 34,
+    "scripts/capture_ipas_review.py::capture_review": 22
+  },
+  "duplicate_lines": 127,
+  "unused": [
+    "app/provenance.py::retain_verified_sync_receipts",
+    "app/providers/cpc_recruit/client.py::_charset_from_content_type",
+    "app/providers/cpc_recruit/client.py::_charset_from_html_bytes",
+    "app/providers/http.py::post_form",
+    "app/source_material.py::source_year_roc"
+  ],
+  "test_cost": 3675,
+  "slowest_test_cost": 393,
+  "python_lines": 43537
+}
