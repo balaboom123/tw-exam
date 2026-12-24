@@ -77,7 +77,7 @@ jobs:
     if: ${{ needs.changed.outputs.deploy == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled') }}
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy_1.outputs.page_url || steps.deploy_2.outputs.page_url || steps.deploy_3.outputs.page_url }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -120,8 +120,31 @@ jobs:
         with:
           path: frontend/dist
           name: github-pages-${{ github.run_attempt }}
+      # GitHub can list an uploaded artifact up to a minute late, and the action
+      # looks only once (actions/deploy-pages#451). The last try has no
+      # continue-on-error, so a lasting error still fails the job.
       - name: Deploy to GitHub Pages
-        id: deployment
+        id: deploy_1
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Wait for the artifact listing
+        if: ${{ steps.deploy_1.outcome == 'failure' }}
+        run: sleep 20
+      - name: Deploy to GitHub Pages (second try)
+        id: deploy_2
+        if: ${{ steps.deploy_1.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Wait longer for the artifact listing
+        if: ${{ steps.deploy_2.outcome == 'failure' }}
+        run: sleep 90
+      - name: Deploy to GitHub Pages (last try)
+        id: deploy_3
+        if: ${{ steps.deploy_2.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
