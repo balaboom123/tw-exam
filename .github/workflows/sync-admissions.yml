@@ -25,7 +25,7 @@ jobs:
     name: ${{ matrix.provider_id }}
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 6
       matrix:
         include:
           - provider_id: ceec_ast
