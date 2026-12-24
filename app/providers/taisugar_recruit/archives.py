@@ -8,6 +8,7 @@ import re
 import stat
 import unicodedata
 import zipfile
+from functools import lru_cache
 from urllib.parse import parse_qs, quote, urlsplit, urlunsplit
 
 from app.archive_paths import portable_archive_name
@@ -74,6 +75,7 @@ def member_locator(source_url: str, checksum: str, name: str) -> str:
     return f"{source_url}#archive-sha256={checksum}&member={quote(name, safe='')}"
 
 
+@lru_cache(maxsize=4096)
 def parse_member_locator(url: str) -> tuple[str, str, str]:
     parts = urlsplit(url)
     values = parse_qs(parts.fragment, keep_blank_values=True, strict_parsing=True)
@@ -92,6 +94,7 @@ def parse_member_locator(url: str) -> tuple[str, str, str]:
     return urlunsplit(parts._replace(fragment="")), checksum, name
 
 
+@lru_cache(maxsize=4096)
 def member_subject_code(source_url: str, name: str) -> str:
     # The acquisition reference survives a changed parent version. Its locator
     # carries the version checksum, so normal sync retains overwritten bytes.

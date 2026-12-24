@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from functools import partial
 from typing import cast
@@ -172,10 +173,15 @@ def probe_latest(
             removed_exam_codes.append(removed_code)
             updated.exams.pop(removed_code, None)
 
-        for exam_code in current_codes:
+        result_urls = [exam_url_builder(exam_code, year_ad) for exam_code in current_codes]
+        # The same limit as downloads: the source sees no more parallel requests than in a sync.
+        workers = max(1, min(4, int(getattr(client, "max_concurrency", 4))))
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            exam_heads = list(executor.map(client.head, result_urls))
+        for exam_code, result_url, exam_head in zip(
+            current_codes, result_urls, exam_heads, strict=True
+        ):
             exam_years[exam_code] = year_ad
-            result_url = exam_url_builder(exam_code, year_ad)
-            exam_head = client.head(result_url)
             counts["exam_head_count"] += 1
             existing_exam = manifest.exams.get(exam_code)
             exam_changed = (
