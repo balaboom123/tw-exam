@@ -942,6 +942,35 @@ def validate_public_materials(
     }
 
 
+def _bundle_failure(paper: NormalizedPaper, message: str) -> SyncFailure:
+    return SyncFailure(
+        stage="bundle",
+        source_exam_id=paper.source_exam_id,
+        year_roc=paper.year_roc,
+        paper_code=paper.paper_code,
+        file_type=paper.file_type,
+        url=paper.download_url_source,
+        message=message,
+    )
+
+
+def _existing_entry(
+    paper: NormalizedPaper,
+    arcname: str,
+    by_name: dict[str, _EntryRef],
+    by_key: dict[PaperKey, _EntryRef],
+) -> _EntryRef | None:
+    """Find a paper in earlier archives by any name that an earlier version gave it."""
+    names = (arcname, _bundle_arcname(paper), _code_bundle_arcname(paper))
+    for name in (*names, _legacy_bundle_arcname(paper)):
+        if name in by_name:
+            return by_name[name]
+    # v1/v2 recovery remains checksum-verified by the
+    # publication caller even when the source URL was absent.
+    key = _paper_bundle_key(paper)
+    return by_key.get(key) or by_key.get((*key[:-1], ""))
+
+
 def build_bundles(
     bundle_dir: Path,
     mirror_dir: Path,
@@ -1116,23 +1145,9 @@ def build_bundles(
                             written_entries.add(arcname)
                             file_count += 1
                             continue
-                        legacy_arcname = _legacy_bundle_arcname(paper)
-                        existing_ref = existing_entries.get(arcname)
-                        if existing_ref is None:
-                            base_arcname = _bundle_arcname(paper)
-                            if base_arcname != arcname:
-                                existing_ref = existing_entries.get(base_arcname)
-                        if existing_ref is None:
-                            existing_ref = existing_entries.get(_code_bundle_arcname(paper))
-                        if existing_ref is None:
-                            existing_ref = existing_entries.get(legacy_arcname)
-                        if existing_ref is None:
-                            existing_ref = existing_entries_by_key.get(_paper_bundle_key(paper))
-                        if existing_ref is None:
-                            # v1/v2 recovery remains checksum-verified by the
-                            # publication caller even when the source URL was absent.
-                            key = _paper_bundle_key(paper)
-                            existing_ref = existing_entries_by_key.get((*key[:-1], ""))
+                        existing_ref = _existing_entry(
+                            paper, arcname, existing_entries, existing_entries_by_key
+                        )
                         existing_bytes = (
                             _resolve_entry_ref(existing_ref) if existing_ref is not None else None
                         )
@@ -1143,17 +1158,10 @@ def build_bundles(
                                 and hashlib.sha256(existing_bytes).hexdigest() != paper.checksum
                             ):
                                 failures.append(
-                                    SyncFailure(
-                                        stage="bundle",
-                                        source_exam_id=paper.source_exam_id,
-                                        year_roc=paper.year_roc,
-                                        paper_code=paper.paper_code,
-                                        file_type=paper.file_type,
-                                        url=paper.download_url_source,
-                                        message=(
-                                            "Previous bundle entry does not match its recorded "
-                                            f"checksum: {paper.storage_key}"
-                                        ),
+                                    _bundle_failure(
+                                        paper,
+                                        "Previous bundle entry does not match its recorded "
+                                        f"checksum: {paper.storage_key}",
                                     )
                                 )
                                 continue
@@ -1169,16 +1177,9 @@ def build_bundles(
                             file_count += 1
                             continue
                         failures.append(
-                            SyncFailure(
-                                stage="bundle",
-                                source_exam_id=paper.source_exam_id,
-                                year_roc=paper.year_roc,
-                                paper_code=paper.paper_code,
-                                file_type=paper.file_type,
-                                url=paper.download_url_source,
-                                message=(
-                                    f"Missing mirrored file for bundle entry: {paper.storage_key}"
-                                ),
+                            _bundle_failure(
+                                paper,
+                                f"Missing mirrored file for bundle entry: {paper.storage_key}",
                             )
                         )
 

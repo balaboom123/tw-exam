@@ -215,10 +215,6 @@ def _normalize_text(text: str) -> str:
     return " ".join(unescape(text).split())
 
 
-def _plain_text_from_html(html: str) -> str:
-    return _normalize_text(re.sub(r"<[^>]+>", " ", html))
-
-
 def _category_code(group: str) -> str:
     if group == "共同科目":
         return "common"

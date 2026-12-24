@@ -28,7 +28,6 @@ from app.coverage_exceptions import failure_exception_for, load_coverage_excepti
 from app.history_audit import (
     build_history_coverage_audit,
     history_audit_exit_code,
-    write_history_coverage_audit,
 )
 from app.manifest import (
     SourceManifest,
@@ -1180,7 +1179,7 @@ def command_audit_history(args: argparse.Namespace) -> int:
         probe_sources=args.probe_sources,
         check_mirror=check_mirror,
     )
-    write_history_coverage_audit(report, args.output)
+    write_catalog_audit(report, args.output)
     scope = "" if check_mirror else " (mirror check skipped)"
     print(
         f"Audited {report['provider_count']} provider(s); "

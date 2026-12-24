@@ -139,31 +139,9 @@ def validate_matching_assets(site_rows, release_rows):
         )
 
 
-def validate_publication(repo_root: Path = ROOT) -> tuple[int, int, int]:
-    site_dir = repo_root / "data" / "sites" / "default"
-    site = load_json(site_dir / "bundles.json", repo_root=repo_root)
-    feed = load_json(site_dir / "frontend-bundles.json", repo_root=repo_root)
-    release = load_json(site_dir / "release-assets.json", repo_root=repo_root)
-
-    for label, payload in (("site", site), ("frontend", feed), ("release", release)):
-        versions = {2, 3}
-        if type(payload.get("schema_version")) is not int or payload["schema_version"] not in versions:
-            fail(f"{label} payload has an unsupported schema_version")
-        if payload.get("catalog_version") != "exam-identity-v2":
-            fail(f"{label} payload is missing catalog_version exam-identity-v2")
-        if payload.get("site_id") != "default":
-            fail(f"{label} payload is not for the default site")
-    if site["schema_version"] != feed["schema_version"]:
-        fail("site and frontend feed versions differ")
-
-    site_rows = site.get("bundles")
-    feed_rows = feed.get("bundles")
-    release_rows = release.get("assets")
-    if not all(isinstance(rows, list) for rows in (site_rows, feed_rows, release_rows)):
-        fail("publication payload arrays are missing")
-
+def validate_site_rows(site_rows: list[dict], *, site_version: int) -> tuple[list[str], dict[str, list[dict]]]:
+    """Check each site bundle; return the asset names and the parts of each logical bundle."""
     site_asset_names = []
-    site_bundle_ids = set()
     site_parts = defaultdict(list)
     for index, row in enumerate(site_rows):
         prefix = f"site bundle {index}"
@@ -174,12 +152,11 @@ def validate_publication(repo_root: Path = ROOT) -> tuple[int, int, int]:
         bundle_id = row["bundle_id"]
         if not isinstance(bundle_id, str) or not bundle_id:
             fail(f"{prefix} has an invalid bundle_id")
-        site_bundle_ids.add(bundle_id)
         site_parts[bundle_id].append(row)
         summary = material_summary(row.get("source_material"))
         if type(row.get("schema_version")) is not int or row["schema_version"] != (3 if summary is not None else 2):
             fail(f"{prefix} has an invalid material record version")
-        if summary is not None and site["schema_version"] != 3:
+        if summary is not None and site_version != 3:
             fail(f"{prefix} requires site inventory v3")
         if summary is not None and row["years"] != summary.years:
             fail(f"{prefix} years differ from reviewed material dates")
@@ -205,7 +182,74 @@ def validate_publication(repo_root: Path = ROOT) -> tuple[int, int, int]:
             fail(f"{prefix} has an invalid download_url")
         if unquote(urlparse(row["download_url"]).path).rsplit("/", 1)[-1] != asset_name:
             fail(f"{prefix} download URL does not target its asset")
+    return site_asset_names, site_parts
 
+
+def validate_feed_rows(
+    feed_rows: list[dict], site_parts: dict[str, list[dict]], expected_materials: dict, provenance: dict
+) -> None:
+    feed_ids = []
+    for index, row in enumerate(feed_rows):
+        prefix = f"frontend bundle {index}"
+        for key in ("id", "name", "years", "fileCount", "url"):
+            if key not in row:
+                fail(f"{prefix} missing {key}")
+        bundle_id = row["id"]
+        expected = provenance.get(bundle_id, {})
+        for field in ("sources", "updated"):
+            if row.get(field) != expected.get(field):
+                fail(f"{prefix} {field} differs from reviewed sources and successful sync receipts")
+        feed_ids.append(bundle_id)
+        if bundle_id not in site_parts:
+            fail(f"{prefix} is not present in site publication")
+        parts = site_parts[bundle_id]
+        summaries = [material_summary(part.get("source_material")) for part in parts]
+        reviewed = [summary for summary in summaries if summary is not None]
+        if reviewed and len(reviewed) != len(parts):
+            fail(f"{prefix} mixes legacy and reviewed material parts")
+        summary = MaterialSummary.combine(reviewed) if reviewed else None
+        if summary != expected_materials.get(bundle_id):
+            fail(f"{prefix} material facts differ from retained provider evidence")
+        if row.get("sourceMaterial") != to_plain_data(summary):
+            fail(f"{prefix} material facts differ from site publication")
+        years = sorted({year for part in parts for year in part["years"]}, reverse=True)
+        if row["years"] != years or row["fileCount"] != sum(part["file_count"] for part in parts):
+            fail(f"{prefix} years or file count differ from site publication")
+        if not isinstance(row["searchAliases"], list) or not row["searchAliases"]:
+            fail(f"{prefix} has no search aliases")
+        if bundle_id.startswith(GENERIC_SUBJECT_PREFIXES) and not row.get("subjectLabels"):
+            fail(f"{prefix} has no subject labels for a generic bundle")
+    if len(feed_ids) != len(set(feed_ids)):
+        fail("frontend feed contains duplicate logical bundle IDs")
+    if set(feed_ids) != set(site_parts):
+        fail("frontend feed and site publication logical bundle sets differ")
+
+
+def validate_publication(repo_root: Path = ROOT) -> tuple[int, int, int]:
+    site_dir = repo_root / "data" / "sites" / "default"
+    site = load_json(site_dir / "bundles.json", repo_root=repo_root)
+    feed = load_json(site_dir / "frontend-bundles.json", repo_root=repo_root)
+    release = load_json(site_dir / "release-assets.json", repo_root=repo_root)
+
+    for label, payload in (("site", site), ("frontend", feed), ("release", release)):
+        versions = {2, 3}
+        if type(payload.get("schema_version")) is not int or payload["schema_version"] not in versions:
+            fail(f"{label} payload has an unsupported schema_version")
+        if payload.get("catalog_version") != "exam-identity-v2":
+            fail(f"{label} payload is missing catalog_version exam-identity-v2")
+        if payload.get("site_id") != "default":
+            fail(f"{label} payload is not for the default site")
+    if site["schema_version"] != feed["schema_version"]:
+        fail("site and frontend feed versions differ")
+
+    site_rows = site.get("bundles")
+    feed_rows = feed.get("bundles")
+    release_rows = release.get("assets")
+    if not all(isinstance(rows, list) for rows in (site_rows, feed_rows, release_rows)):
+        fail("publication payload arrays are missing")
+
+    site_asset_names, site_parts = validate_site_rows(site_rows, site_version=site["schema_version"])
+    site_bundle_ids = set(site_parts)
     if len(site_asset_names) != len(set(site_asset_names)):
         fail("site publication contains duplicate asset names")
 
@@ -253,42 +297,7 @@ def validate_publication(repo_root: Path = ROOT) -> tuple[int, int, int]:
                 events_by_bundle[bundle_id].add((provider["provider_id"], paper[PAPER_SOURCE_EXAM_ID]))
     provenance = project_provenance(repo_root, events_by_bundle)
 
-    feed_ids = []
-    for index, row in enumerate(feed_rows):
-        prefix = f"frontend bundle {index}"
-        for key in ("id", "name", "years", "fileCount", "url"):
-            if key not in row:
-                fail(f"{prefix} missing {key}")
-        bundle_id = row["id"]
-        expected = provenance.get(bundle_id, {})
-        for field in ("sources", "updated"):
-            if row.get(field) != expected.get(field):
-                fail(f"{prefix} {field} differs from reviewed sources and successful sync receipts")
-        feed_ids.append(bundle_id)
-        if bundle_id not in site_bundle_ids:
-            fail(f"{prefix} is not present in site publication")
-        parts = site_parts[bundle_id]
-        summaries = [material_summary(part.get("source_material")) for part in parts]
-        reviewed = [summary for summary in summaries if summary is not None]
-        if reviewed and len(reviewed) != len(parts):
-            fail(f"{prefix} mixes legacy and reviewed material parts")
-        summary = MaterialSummary.combine(reviewed) if reviewed else None
-        if summary != expected_materials.get(bundle_id):
-            fail(f"{prefix} material facts differ from retained provider evidence")
-        if row.get("sourceMaterial") != to_plain_data(summary):
-            fail(f"{prefix} material facts differ from site publication")
-        years = sorted({year for part in parts for year in part["years"]}, reverse=True)
-        if row["years"] != years or row["fileCount"] != sum(part["file_count"] for part in parts):
-            fail(f"{prefix} years or file count differ from site publication")
-        if not isinstance(row["searchAliases"], list) or not row["searchAliases"]:
-            fail(f"{prefix} has no search aliases")
-        if bundle_id.startswith(GENERIC_SUBJECT_PREFIXES) and not row.get("subjectLabels"):
-            fail(f"{prefix} has no subject labels for a generic bundle")
-    if len(feed_ids) != len(set(feed_ids)):
-        fail("frontend feed contains duplicate logical bundle IDs")
-    if set(feed_ids) != site_bundle_ids:
-        fail("frontend feed and site publication logical bundle sets differ")
-
+    validate_feed_rows(feed_rows, site_parts, expected_materials, provenance)
     validate_distinct_track_titles(feed_rows)
     validate_readable_titles(feed_rows)
     return len(site_rows), len(feed_rows), len(all_downloads)

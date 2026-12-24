@@ -60,140 +60,137 @@ def _planned_paper(paper: NormalizedPaper, identity: ExamIdentity) -> Normalized
     return paper.evolve(bundle_id=identity.bundle_id)
 
 
-def build_catalog_audit(
-    repo_root: Path,
-    *,
-    site_id: str = "default",
-    include_publication_backlog: bool = False,
-) -> dict[str, Any]:
-    site_config = get_site_config(site_id)
-    provider_reports: list[dict[str, Any]] = []
-    all_papers: list[Any] = []
-    identities_by_paper: dict[int, ExamIdentity] = {}
-    all_review_items: list[Any] = []
-    for provider_id in site_config.provider_ids:
-        provider = provider_paths(repo_root, provider_id)
-        raw_pages, catalog, failures = load_provider_state(provider)
-        signatures: dict[str, dict[str, Any]] = {}
-        confidence_counts: dict[str, int] = defaultdict(int)
-        for paper in catalog.papers:
-            if not paper.provider_id:
-                paper.provider_id = provider_id
-            identity = classify_normalized_paper(paper)
-            identities_by_paper[id(paper)] = identity
-            fields = identity_fields(identity)
-            all_papers.append(paper)
-            confidence_counts[identity.confidence] += 1
-            signature = identity.signature
-            signatures.setdefault(
-                signature,
-                {
-                    "signature": signature,
-                    "bundle_id": identity.bundle_id,
-                    "bundle_name": identity.bundle_name,
-                    "confidence": identity.confidence,
-                    "reason": identity.reason,
-                    "record_count": 0,
-                    "source_exam_ids": set(),
-                    "raw_categories": set(),
-                    "records_needing_v2_rewrite": 0,
-                },
-            )
-            entry = signatures[signature]
-            entry["record_count"] += 1
-            entry["source_exam_ids"].add(paper.source_exam_id)
-            entry["raw_categories"].add(paper.category_raw)
-            if any(getattr(paper, field, None) != value for field, value in fields.items()):
-                entry["records_needing_v2_rewrite"] += 1
-        alias_rules = load_alias_rules(provider.aliases_path)
-        # A held source file has no paper to rebuild its review item from.
-        current_review_keys = {
-            review_key(item)
-            for item in catalog.review_queue
-            if not item.classification_signature.startswith(HELD_SOURCE_FILE_SIGNATURES)
-        }
-        if all(
-            paper.category_raw and paper.canonical_id and paper.canonical_name
-            for paper in catalog.papers
-        ):
-            # Persisted records already have canonical names. Their review
-            # status is exactly the identity computed in the first scan, so
-            # rebuilding the entire catalog would classify every paper again.
-            rebuilt_review_keys = {
-                (
-                    paper.provider_id,
-                    paper.source_exam_id,
-                    paper.category_raw,
-                    identities_by_paper[id(paper)].signature,
-                )
-                for paper in catalog.papers
-                if identities_by_paper[id(paper)].confidence == "review"
+def _audit_provider(
+    repo_root: Path, provider_id: str, identities_by_paper: dict[int, ExamIdentity]
+) -> tuple[dict[str, Any], NormalizedCatalog]:
+    """Report one provider and record the identity of each of its papers."""
+    provider = provider_paths(repo_root, provider_id)
+    raw_pages, catalog, failures = load_provider_state(provider)
+    signatures: dict[str, dict[str, Any]] = {}
+    # The classifier returns one object for equal inputs, and identities_by_paper keeps it alive.
+    fields_by_identity: dict[int, tuple[tuple[str, Any], ...]] = {}
+    confidence_counts: dict[str, int] = defaultdict(int)
+    for paper in catalog.papers:
+        if not paper.provider_id:
+            paper.provider_id = provider_id
+        identity = classify_normalized_paper(paper)
+        identities_by_paper[id(paper)] = identity
+        confidence_counts[identity.confidence] += 1
+        signature = identity.signature
+        if signature not in signatures:
+            signatures[signature] = {
+                "signature": signature,
+                "bundle_id": identity.bundle_id,
+                "bundle_name": identity.bundle_name,
+                "confidence": identity.confidence,
+                "reason": identity.reason,
+                "record_count": 0,
+                "source_exam_ids": set(),
+                "raw_categories": set(),
+                "records_needing_v2_rewrite": 0,
             }
-        else:
-            # Incomplete historical records can acquire a canonical name (and
-            # a different identity) during renormalization. Keep that path.
-            rebuilt_queue = renormalize_catalog(
-                NormalizedCatalog(papers=catalog.papers, review_queue=[]),
-                alias_rules,
-                collect_reviews=True,
-            ).review_queue
-            rebuilt_review_keys = {review_key(item) for item in rebuilt_queue}
-        # renormalize_catalog only derives a canonical - and so only raises
-        # needs_review - for a paper that has none yet. Every paper here has
-        # one, so the rebuild above can only ever reproduce the
-        # confidence=="review" rows, never the legacy-canonicalization ones a
-        # sync writes while the records are still fresh. Comparing the two
-        # populations directly marks each such row stale the moment it is
-        # written: that is what failed audit-catalog --strict, and with it the
-        # deploy, on 2026-08-06. Deriving the review need separately keeps a
-        # legitimately queued row from counting as stale without demanding new
-        # rows for the 117 keys this would otherwise raise across MOEX alone.
-        derivable_review_keys = set()
-        for paper in catalog.papers:
-            raw_category = paper.category_raw or paper.exam_name_raw
-            context = (paper.provider_id, paper.source_exam_id, raw_category)
-            matching_keys = {
-                (*context, identities_by_paper[id(paper)].signature),
-                (*context, ""),
-            } & current_review_keys
-            if not matching_keys:
-                continue
-            *_unused, needs_review = _derive_canonical(
+        entry = signatures[signature]
+        entry["record_count"] += 1
+        entry["source_exam_ids"].add(paper.source_exam_id)
+        entry["raw_categories"].add(paper.category_raw)
+        fields = fields_by_identity.get(id(identity))
+        if fields is None:
+            fields = fields_by_identity[id(identity)] = tuple(identity_fields(identity).items())
+        if any(getattr(paper, field, None) != value for field, value in fields):
+            entry["records_needing_v2_rewrite"] += 1
+    alias_rules = load_alias_rules(provider.aliases_path)
+    # A held source file has no paper to rebuild its review item from.
+    current_review_keys = {
+        review_key(item)
+        for item in catalog.review_queue
+        if not item.classification_signature.startswith(HELD_SOURCE_FILE_SIGNATURES)
+    }
+    if all(
+        paper.category_raw and paper.canonical_id and paper.canonical_name
+        for paper in catalog.papers
+    ):
+        # Persisted records already have canonical names. Their review
+        # status is exactly the identity computed in the first scan, so
+        # rebuilding the entire catalog would classify every paper again.
+        rebuilt_review_keys = {
+            (
+                paper.provider_id,
                 paper.source_exam_id,
-                raw_category,
-                paper.exam_name_raw,
-                paper.year_roc + 1911,
-                alias_rules,
+                paper.category_raw,
+                identities_by_paper[id(paper)].signature,
             )
-            if needs_review:
-                derivable_review_keys.update(matching_keys)
-        rebuilt_review_keys |= derivable_review_keys
-        all_review_items.extend(catalog.review_queue)
-        provider_reports.append(
-            {
-                "provider_id": provider_id,
-                "raw_exam_pages": len(raw_pages),
-                "paper_records": len(catalog.papers),
-                "distinct_source_exam_ids": len({paper.source_exam_id for paper in catalog.papers}),
-                "distinct_identity_signatures": len(signatures),
-                "classification_confidence": dict(sorted(confidence_counts.items())),
-                "sync_failure_count": len(failures),
-                "review_queue_count": len(catalog.review_queue),
-                "review_queue_stale_entries": len(current_review_keys - rebuilt_review_keys),
-                "review_queue_missing_entries": len(rebuilt_review_keys - current_review_keys),
-                "review_queue_stale_keys": [
-                    list(key) for key in sorted(current_review_keys - rebuilt_review_keys)
-                ],
-                "review_queue_missing_keys": [
-                    list(key) for key in sorted(rebuilt_review_keys - current_review_keys)
-                ],
-                "signatures": [
-                    _jsonify_signature(value)
-                    for value in sorted(signatures.values(), key=lambda item: item["signature"])
-                ],
-            }
+            for paper in catalog.papers
+            if identities_by_paper[id(paper)].confidence == "review"
+        }
+    else:
+        # Incomplete historical records can acquire a canonical name (and
+        # a different identity) during renormalization. Keep that path.
+        rebuilt_queue = renormalize_catalog(
+            NormalizedCatalog(papers=catalog.papers, review_queue=[]),
+            alias_rules,
+            collect_reviews=True,
+        ).review_queue
+        rebuilt_review_keys = {review_key(item) for item in rebuilt_queue}
+    # renormalize_catalog only derives a canonical - and so only raises
+    # needs_review - for a paper that has none yet. Every paper here has
+    # one, so the rebuild above can only ever reproduce the
+    # confidence=="review" rows, never the legacy-canonicalization ones a
+    # sync writes while the records are still fresh. Comparing the two
+    # populations directly marks each such row stale the moment it is
+    # written: that is what failed audit-catalog --strict, and with it the
+    # deploy, on 2026-08-06. Deriving the review need separately keeps a
+    # legitimately queued row from counting as stale without demanding new
+    # rows for the 117 keys this would otherwise raise across MOEX alone.
+    derivable_review_keys = set()
+    for paper in catalog.papers:
+        raw_category = paper.category_raw or paper.exam_name_raw
+        context = (paper.provider_id, paper.source_exam_id, raw_category)
+        matching_keys = {
+            (*context, identities_by_paper[id(paper)].signature),
+            (*context, ""),
+        } & current_review_keys
+        if not matching_keys:
+            continue
+        *_unused, needs_review = _derive_canonical(
+            paper.source_exam_id,
+            raw_category,
+            paper.exam_name_raw,
+            paper.year_roc + 1911,
+            alias_rules,
         )
+        if needs_review:
+            derivable_review_keys.update(matching_keys)
+    rebuilt_review_keys |= derivable_review_keys
+    return (
+        {
+            "provider_id": provider_id,
+            "raw_exam_pages": len(raw_pages),
+            "paper_records": len(catalog.papers),
+            "distinct_source_exam_ids": len({paper.source_exam_id for paper in catalog.papers}),
+            "distinct_identity_signatures": len(signatures),
+            "classification_confidence": dict(sorted(confidence_counts.items())),
+            "sync_failure_count": len(failures),
+            "review_queue_count": len(catalog.review_queue),
+            "review_queue_stale_entries": len(current_review_keys - rebuilt_review_keys),
+            "review_queue_missing_entries": len(rebuilt_review_keys - current_review_keys),
+            "review_queue_stale_keys": [
+                list(key) for key in sorted(current_review_keys - rebuilt_review_keys)
+            ],
+            "review_queue_missing_keys": [
+                list(key) for key in sorted(rebuilt_review_keys - current_review_keys)
+            ],
+            "signatures": [
+                _jsonify_signature(value)
+                for value in sorted(signatures.values(), key=lambda item: item["signature"])
+            ],
+        },
+        catalog,
+    )
 
+
+def _mixed_legacy_groups(
+    all_papers: list[Any], identities_by_paper: dict[int, ExamIdentity]
+) -> list[dict[str, Any]]:
     by_legacy_group: dict[tuple[str, str], dict[str, Any]] = {}
     for paper in all_papers:
         key = (paper.provider_id, paper.canonical_id)
@@ -234,8 +231,14 @@ def build_catalog_audit(
                 "disposition": "split",
             }
         )
+    return mixed_groups
 
-    current_bundles = load_site_bundles(site_paths(repo_root, site_id))
+
+def _bundle_dispositions(
+    current_bundles: list[BundleAsset],
+    all_papers: list[Any],
+    identities_by_paper: dict[int, ExamIdentity],
+) -> list[dict[str, Any]]:
     papers_by_legacy_id: dict[str, list[Any]] = defaultdict(list)
     for paper in all_papers:
         papers_by_legacy_id[paper.canonical_id].append(paper)
@@ -267,7 +270,29 @@ def build_catalog_audit(
                 "disposition": disposition,
             }
         )
+    return bundle_dispositions
 
+
+def build_catalog_audit(
+    repo_root: Path,
+    *,
+    site_id: str = "default",
+    include_publication_backlog: bool = False,
+) -> dict[str, Any]:
+    site_config = get_site_config(site_id)
+    provider_reports: list[dict[str, Any]] = []
+    all_papers: list[Any] = []
+    identities_by_paper: dict[int, ExamIdentity] = {}
+    all_review_items: list[Any] = []
+    for provider_id in site_config.provider_ids:
+        provider_report, catalog = _audit_provider(repo_root, provider_id, identities_by_paper)
+        provider_reports.append(provider_report)
+        all_papers.extend(catalog.papers)
+        all_review_items.extend(catalog.review_queue)
+
+    mixed_groups = _mixed_legacy_groups(all_papers, identities_by_paper)
+    current_bundles = load_site_bundles(site_paths(repo_root, site_id))
+    bundle_dispositions = _bundle_dispositions(current_bundles, all_papers, identities_by_paper)
     planned_groups: dict[str, dict[str, Any]] = {}
     for paper in all_papers:
         identity = identities_by_paper[id(paper)]
@@ -397,7 +422,9 @@ def build_catalog_audit(
         "review_isolation_policy": "event-specific-review-bundle-v1",
         "approved_review_isolated_records": approved_review_isolated_records,
         "unapproved_review_records": unapproved_review_records,
-        "distinct_legacy_groups": len(by_legacy_group),
+        "distinct_legacy_groups": len(
+            {(paper.provider_id, paper.canonical_id) for paper in all_papers}
+        ),
         "mixed_legacy_groups": mixed_groups,
         "current_bundle_count": len(current_bundles),
         "current_bundle_dispositions": bundle_dispositions,
