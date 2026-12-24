@@ -12,7 +12,7 @@ on:
           - cpc_recruit
           - twc_recruit
   schedule:
-    - cron: "20 5 * * 6"
+    - cron: "20 5 * * 3,6"
 
 permissions:
   contents: write

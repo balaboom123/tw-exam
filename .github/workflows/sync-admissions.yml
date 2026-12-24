@@ -15,7 +15,7 @@ on:
           - rcpet_cap
           - special_admission
   schedule:
-    - cron: "20 3 * * 6"
+    - cron: "20 3 * * 2,6"
 
 permissions:
   contents: write

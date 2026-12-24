@@ -14,7 +14,7 @@ on:
           - taigi_cert
           - tqc_cert
   schedule:
-    - cron: "20 5 * * 3"
+    - cron: "20 5 * * 0,3"
 
 permissions:
   contents: write

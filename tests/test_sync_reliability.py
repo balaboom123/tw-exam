@@ -195,3 +195,19 @@ def test_an_outage_review_opens_updates_and_closes_one_issue(health, monkeypatch
         assert health.outage_reviews() == 0
     assert calls == [("_create_issue", "known-outage-review"), ("_replace_issue_body", 5), ("_close", 5)]
     assert "known-outage-review" in health.NON_WORKFLOW_ISSUES
+
+
+def test_a_busy_run_is_compared_with_other_busy_runs(health, monkeypatch):
+    idle, busy = frozenset({"probe"}), frozenset({"probe", "sync"})
+    costs = {0: (30, busy), **dict.fromkeys(range(1, 15), (2, idle)),
+             **dict.fromkeys(range(15, 18), (28, busy))}
+    monkeypatch.setattr(health, "_run_cost", lambda _repository, run: costs[run["id"]])
+    monkeypatch.setattr(health, "_complete_scope_runs", lambda *_args: ({"id": i} for i in costs))
+    assert health._slow_run("o/r", 1, {"id": 0}) is None
+    costs[0] = (90, busy)
+    assert health._slow_run("o/r", 1, {"id": 0}) == (90, 28)
+    costs[0] = (9, idle)
+    assert health._slow_run("o/r", 1, {"id": 0}) == (9, 2)
+    # Without enough similar runs, the plain comparison still raises the alarm.
+    costs[0], costs[17] = (30, busy), (2, idle)
+    assert health._slow_run("o/r", 1, {"id": 0}) == (30, 2)

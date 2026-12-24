@@ -372,8 +372,8 @@ def _cancelled_past_timeout(run: dict, timeout_minutes: int) -> bool:
     return finish_time - start_time >= timedelta(minutes=timeout_minutes)
 
 
-def _duration_minutes(repository: str, run: dict) -> float | None:
-    """Minutes the run's jobs spent executing.
+def _run_cost(repository: str, run: dict) -> tuple[float, frozenset[str]] | None:
+    """Minutes the run's jobs spent executing, and the steps that ran.
 
     A job waiting on the shared site-publication group already has a start
     time, but none of its steps do. Measuring steps keeps a queued run, such
@@ -383,7 +383,13 @@ def _duration_minutes(repository: str, run: dict) -> float | None:
         f"repos/{repository}/actions/runs/{run['id']}/jobs", "-X", "GET", "-f", "per_page=100"
     )
     total = 0.0
+    executed = set()
     for job in (payload or {}).get("jobs", []):
+        executed.update(
+            step.get("name", "")
+            for step in job.get("steps") or []
+            if step.get("conclusion") != "skipped"
+        )
         try:
             times = [
                 (
@@ -398,24 +404,32 @@ def _duration_minutes(repository: str, run: dict) -> float | None:
         if times:
             first, last = min(start for start, _ in times), max(end for _, end in times)
             total += (last - first).total_seconds()
-    return total / 60 if total > 0 else None
+    return (total / 60, frozenset(executed)) if total > 0 else None
 
 
 def _slow_run(repository: str, workflow_id: int, run: dict) -> tuple[float, float] | None:
-    duration = _duration_minutes(repository, run)
-    if duration is None:
+    current = _run_cost(repository, run)
+    if current is None:
         return None
+    duration, executed = current
     earlier = (
         previous_run
         for previous_run in _complete_scope_runs(repository, workflow_id, "success")
         if previous_run.get("id") != run.get("id")
     )
     with ThreadPoolExecutor(max_workers=10) as pool:
-        durations = pool.map(partial(_duration_minutes, repository), islice(earlier, 10))
-        previous = [minutes for minutes in durations if minutes is not None]
-    if len(previous) < 3:
-        return None
-    baseline = median(previous)
+        previous = [cost for cost in pool.map(partial(_run_cost, repository), islice(earlier, 10)) if cost]
+        if len(previous) < 3:
+            return None
+        baseline = median(minutes for minutes, _ in previous)
+        if duration <= 3 * baseline:
+            return None
+        # Most checks find nothing and skip the heavy steps. Compare a run that
+        # did the work with earlier runs that did the same work.
+        previous += [cost for cost in pool.map(partial(_run_cost, repository), islice(earlier, 40)) if cost]
+    alike = [minutes for minutes, steps in previous if steps == executed]
+    if len(alike) >= 3:
+        baseline = median(alike)
     return (duration, baseline) if duration > 3 * baseline else None
 
 

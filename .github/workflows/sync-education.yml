@@ -3,7 +3,7 @@ name: sync-education
 on:
   workflow_dispatch:
   schedule:
-    - cron: "20 5 * * 2"
+    - cron: "20 5 * * 2,5"
 
 permissions:
   contents: write
