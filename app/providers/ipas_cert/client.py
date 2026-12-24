@@ -5,11 +5,11 @@ import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, unquote, urlparse, urlsplit, urlunsplit
+from urllib.parse import unquote, urlparse, urlsplit, urlunsplit
 
 from app.models import ExamAttachment, ExamOption, ParsedPaper, ReviewItem, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata, UnreviewedSourceFile
-from app.providers.http import Http
+from app.providers.http import Http, normalized_url
 from app.providers.ipas_cert.evidence import (
     NativeDocument,
     reviewed_payload,
@@ -38,19 +38,6 @@ class IpasDownload:
     url: str
 
 
-def _quote_url_for_request(url: str) -> str:
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc,
-            quote(unquote(parts.path), safe="/:%"),
-            quote(unquote(parts.query), safe="=&:%"),
-            quote(unquote(parts.fragment), safe=""),
-        )
-    )
-
-
 def _normalize_ipas_url(url: str) -> str:
     ref = url.strip().replace("&amp;", "&")
     if ref.startswith("http"):
@@ -65,12 +52,7 @@ def _normalize_ipas_url(url: str) -> str:
         path = f"/ipas{path}"
     elif not path.startswith("/ipas/"):
         path = f"/ipas{path}"
-    return _quote_url_for_request(urlunsplit(("https", "ipd.nat.gov.tw", path, parts.query, "")))
-
-
-def parse_certification_codes(html: str) -> list[str]:
-    codes = set(re.findall(r"(?:/ipas)?/certification/([A-Z0-9]+)/news", html))
-    return sorted(codes)
+    return normalized_url(urlunsplit(("https", "ipd.nat.gov.tw", path, parts.query, "")))
 
 
 _DOCUMENT_REF_RE = re.compile(
@@ -136,15 +118,6 @@ def parse_document_downloads(html: str, *, cert_code: str = "") -> list[IpasDown
     return downloads
 
 
-def parse_pdf_downloads(html: str, *, cert_code: str = "") -> list[IpasDownload]:
-    """Compatibility view for existing PDF-only source inspection consumers."""
-    return [
-        row
-        for row in parse_document_downloads(html, cert_code=cert_code)
-        if Path(urlsplit(row.url).path).suffix.lower() == ".pdf"
-    ]
-
-
 class IpasCertClient:
     provider_id = "ipas_cert"
 
@@ -157,7 +130,7 @@ class IpasCertClient:
     HOME_URL = CURRENT_BASE_URL
 
     def _fetch_text(self, url: str) -> str:
-        return self.http.get_text(_quote_url_for_request(url), encoding="utf-8")
+        return self.http.get_text(normalized_url(url), encoding="utf-8")
 
     def _downloads(self, cert_code: str) -> list[IpasDownload]:
         downloads: list[IpasDownload] = []
@@ -289,14 +262,12 @@ class IpasCertClient:
         return page
 
     def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(_quote_url_for_request(url))
+        return self.http.head(normalized_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
         validate_source_url(url)
         if url not in self._payloads:
-            payload = self.http.download(
-                _quote_url_for_request(url), content_disposition_name=False
-            )
+            payload = self.http.download(normalized_url(url), content_disposition_name=False)
             validated_payload_format(url, payload.data)
             self._payloads[url] = payload
         return self._payloads[url]

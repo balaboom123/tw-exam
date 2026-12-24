@@ -3,10 +3,8 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
-from html import unescape
-from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, unquote, urljoin, urlparse, urlsplit, urlunsplit
+from urllib.parse import unquote, urljoin, urlparse
 
 from app.hakka_identity import (
     ACADEMY_DOWNLOAD_URL,
@@ -16,7 +14,7 @@ from app.hakka_identity import (
 )
 from app.models import ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata
-from app.providers.http import Http
+from app.providers.http import Http, anchors, normalized_url
 
 DOWNLOAD_URL = "https://elearning.hakka.gov.tw/hakka/download-files"
 USER_AGENT = "Mozilla/5.0 (compatible; hakka-cert-mirror/1.0)"
@@ -50,48 +48,6 @@ class HakkaDownload:
     file_type: str
     url: str
     year_ad: int
-
-
-class _AnchorParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.links: list[tuple[str, str]] = []
-        self._in_anchor = False
-        self._href = ""
-        self._parts: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag != "a":
-            return
-        self._in_anchor = True
-        self._href = dict(attrs).get("href", "") or ""
-        self._parts = []
-
-    def handle_data(self, data: str) -> None:
-        if self._in_anchor:
-            self._parts.append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag != "a" or not self._in_anchor:
-            return
-        label = " ".join(unescape("".join(self._parts)).split())
-        self.links.append((label, self._href))
-        self._in_anchor = False
-        self._href = ""
-        self._parts = []
-
-
-def _quote_url_for_request(url: str) -> str:
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc,
-            quote(unquote(parts.path), safe="/:%"),
-            quote(unquote(parts.query), safe="=&:%"),
-            quote(unquote(parts.fragment), safe=""),
-        )
-    )
 
 
 def _slug(text: str, fallback: str) -> str:
@@ -155,11 +111,9 @@ def _exam_code(level_code: str, year_ad: int) -> str:
 
 
 def parse_page_urls(html: str, *, base_url: str = DOWNLOAD_URL) -> list[str]:
-    parser = _AnchorParser()
-    parser.feed(html)
     urls: list[str] = []
-    for _label, href in parser.links:
-        url = _quote_url_for_request(urljoin(base_url, href))
+    for _label, href in anchors(html):
+        url = normalized_url(urljoin(base_url, href))
         if "page=" in url and url.startswith(DOWNLOAD_URL) and url not in urls:
             urls.append(url)
     return urls
@@ -168,12 +122,10 @@ def parse_page_urls(html: str, *, base_url: str = DOWNLOAD_URL) -> list[str]:
 def parse_downloads(
     html: str, *, base_url: str = DOWNLOAD_URL, level_code: str | None = "materials"
 ) -> list[HakkaDownload]:
-    parser = _AnchorParser()
-    parser.feed(html)
     downloads: list[HakkaDownload] = []
     seen: set[str] = set()
-    for label, href in parser.links:
-        url = _quote_url_for_request(urljoin(base_url, href))
+    for label, href in anchors(html):
+        url = normalized_url(urljoin(base_url, href))
         parsed = urlparse(url)
         academy_asset = is_hakka_academy_asset(url)
         if parsed.netloc != "elearning.hakka.gov.tw" or not (
@@ -224,7 +176,7 @@ class HakkaCertClient:
         self.http = Http(self.provider_id, max_attempts=1, user_agent=USER_AGENT)
 
     def _fetch_text(self, url: str) -> str:
-        return self.http.get_text(_quote_url_for_request(url), encoding="utf-8")
+        return self.http.get_text(normalized_url(url), encoding="utf-8")
 
     def _downloads(self) -> list[HakkaDownload]:
         if self._downloads_cache is not None:
@@ -327,7 +279,7 @@ class HakkaCertClient:
         )
 
     def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(_quote_url_for_request(url))
+        return self.http.head(normalized_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
-        return self.http.download(_quote_url_for_request(url), content_disposition_name=False)
+        return self.http.download(normalized_url(url), content_disposition_name=False)

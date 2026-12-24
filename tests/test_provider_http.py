@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 from app.providers.ceec_gsat.client import CeecGsatClient
 from app.providers.cpc_recruit.client import CpcRecruitClient
-from app.providers.http import Http, ad, links, roc
+from app.providers.http import Http, links, roc
 from app.providers.post_recruit.client import PostRecruitClient
 from app.providers.sfi_cert.client import SfiCertClient
 from app.providers.special_admission.client import SpecialAdmissionClient
@@ -266,7 +266,7 @@ class ProviderHttpTests(unittest.TestCase):
             self.assertEqual(client.download("https://example.test/file").file_name, "paper.zip")
         self.assertEqual(links('<a href="/papers"> A &amp; B </a>', "https://example.test/archive"),
                          [("A & B", "https://example.test/papers")])
-        self.assertEqual(ad(roc(2026)), 2026)
+        self.assertEqual(roc(2026), 115)
 
     def test_custom_ssl_context_is_used(self) -> None:
         context = ssl.create_default_context()

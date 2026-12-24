@@ -5,11 +5,10 @@ import re
 
 from app.models import ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata
-from app.providers.http import Http
+from app.providers.http import Http, request_url
 from app.providers.taipei_downloads import PaperDownload as TaipeiJuniorDownload
 from app.providers.taipei_downloads import download_name as _decode_download_name
 from app.providers.taipei_downloads import group_paper_files, official_pdf_downloads
-from app.providers.taipei_downloads import request_url as _request_url
 from app.providers.teacher_recruit_taipei_junior.evidence import (
     CANONICAL_CATEGORY,
     annual_exams,
@@ -74,7 +73,7 @@ class TaipeiJuniorRecruitClient:
         self.http = Http(self.provider_id, max_attempts=1, user_agent=USER_AGENT)
 
     def _fetch_text(self, url: str) -> str:
-        return self.http.get_text(_request_url(url), encoding="utf-8-sig")
+        return self.http.get_text(request_url(url), encoding="utf-8-sig")
 
     def _article_html(self, year_ad: int) -> str:
         if year_ad not in self.article_html_by_year:
@@ -140,10 +139,10 @@ class TaipeiJuniorRecruitClient:
         )
 
     def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(_request_url(url))
+        return self.http.head(request_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
-        download = self.http.download(_request_url(url), content_disposition_name=False)
+        download = self.http.download(request_url(url), content_disposition_name=False)
         return DownloadedFile(
             data=download.data,
             content_type=download.content_type,

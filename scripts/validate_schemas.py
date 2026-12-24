@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import sys
 from typing import Any
@@ -118,7 +120,7 @@ def _validate(validator: Draft202012Validator, payload: Any, label: str) -> None
         raise ValueError(f"{label}{exc.json_path.removeprefix('$')}: {exc.message}") from exc
 
 
-def validate_schemas(repo_root: Path = ROOT) -> tuple[int, int, list[str]]:
+def _load_validators(repo_root: Path) -> dict[str, Draft202012Validator]:
     schema_dir = repo_root / "schemas"
     documents: dict[str, dict[str, Any]] = {}
     for path in sorted(schema_dir.glob("*.json")):
@@ -132,13 +134,15 @@ def validate_schemas(repo_root: Path = ROOT) -> tuple[int, int, list[str]]:
         )
         for name, schema in documents.items()
     )
-    schemas = {
+    return {
         name: Draft202012Validator(
             schema, registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER,
         )
         for name, schema in documents.items()
     }
 
+def _validate_site_and_evidence(repo_root: Path) -> None:
+    schemas = _load_validators(repo_root)
     site_dir = repo_root / "data" / "sites" / "default"
     bundles = _read_json(site_dir / "bundles.json")
     if not isinstance(bundles, dict) or type(bundles.get("schema_version")) is not int or bundles["schema_version"] not in {2, 3} or not isinstance(bundles.get("bundles"), list):
@@ -249,55 +253,76 @@ def validate_schemas(repo_root: Path = ROOT) -> tuple[int, int, list[str]]:
     validate_teacher_native_archives(repo_root)
     validate_reference_revision_evidence(repo_root)
 
-    validated_providers = 0
-    providers_without_papers: list[str] = []
-    for provider_id in get_site_config("default").provider_ids:
-        provider = provider_paths(repo_root, provider_id)
-        index = load_provider_index(provider)
-        if index is not None:
-            _validate(schemas[f"provider-index-v{index['schema_version']}.schema.json"], index, str(provider.index_path.relative_to(repo_root)))
-        revision_path = revision_journal_path(provider)
-        if revision_path.exists():
-            load_source_revisions(provider)
-            journal = _read_json(revision_path)
-            _validate(schemas[f"provider-source-revisions-v{journal['schema_version']}.schema.json"], journal, str(revision_path.relative_to(repo_root)))
-        review_path = repo_root / "data/providers" / provider_id / "review-queue.json"
-        if review_path.exists():
-            payload = _read_json(review_path)
-            _validate(schemas["review-queue-v2.schema.json"], payload, str(review_path.relative_to(repo_root)))
-            decode_review_queue(payload, provider_id)
-        status = repo_root / "data" / "providers" / provider_id / "sync-status.json"
-        if status.is_file():
-            _validate(schemas["provider-sync-status-v1.schema.json"], _read_json(status), str(status.relative_to(repo_root)))
-        paper_dir = repo_root / "data" / "providers" / provider_id / "papers"
-        year_files = [path for path in paper_dir.glob("*.json") if path.stem.isdigit()]
-        if not year_files:
-            providers_without_papers.append(provider_id)
-            continue
-        latest = max(year_files, key=lambda path: int(path.stem))
-        papers = _read_json(latest)
-        if not isinstance(papers, list):
-            raise ValueError(f"{latest.relative_to(repo_root)}: expected a paper array")
-        for path in year_files:
-            records = papers if path == latest else _read_json(path)
-            if not isinstance(records, list):
-                raise ValueError(f"{path.relative_to(repo_root)}: expected a paper array")
-            for index, paper in enumerate(records):
-                version = paper.get("schema_version")
-                if type(version) is not int or version not in {2, 3}:
-                    raise ValueError(f"Unsupported normalized paper version: {path}[{index}]")
-                if version == 2 and paper.get("source_material") is not None:
-                    raise ValueError(f"Reviewed source material requires normalized paper v3: {path}[{index}]")
-                if path == latest or version == 3:
-                    _validate(schemas[f"normalized-paper-v{version}.schema.json"], paper, f"{path.relative_to(repo_root)}[{index}]")
-        for path in provider.exams_dir.glob("*.json"):
-            for page_index, page in enumerate(_read_json(path)):
-                for record in [page, *page.get("papers", []), *page.get("attachments", [])]:
-                    if record.get("source_material") is not None:
-                        _validate(schemas["source-material-v1.schema.json"], record["source_material"], f"{path.relative_to(repo_root)}[{page_index}].source_material")
-        validated_providers += 1
 
-    return len(schemas), validated_providers, providers_without_papers
+def _validate_provider(repo_root: Path, provider_id: str) -> bool:
+    """Validate one provider's files; return whether it has papers."""
+    schemas = _load_validators(repo_root)
+    provider = provider_paths(repo_root, provider_id)
+    index = load_provider_index(provider)
+    if index is not None:
+        _validate(schemas[f"provider-index-v{index['schema_version']}.schema.json"], index, str(provider.index_path.relative_to(repo_root)))
+    revision_path = revision_journal_path(provider)
+    if revision_path.exists():
+        load_source_revisions(provider)
+        journal = _read_json(revision_path)
+        _validate(schemas[f"provider-source-revisions-v{journal['schema_version']}.schema.json"], journal, str(revision_path.relative_to(repo_root)))
+    review_path = repo_root / "data/providers" / provider_id / "review-queue.json"
+    if review_path.exists():
+        payload = _read_json(review_path)
+        _validate(schemas["review-queue-v2.schema.json"], payload, str(review_path.relative_to(repo_root)))
+        decode_review_queue(payload, provider_id)
+    status = repo_root / "data" / "providers" / provider_id / "sync-status.json"
+    if status.is_file():
+        _validate(schemas["provider-sync-status-v1.schema.json"], _read_json(status), str(status.relative_to(repo_root)))
+    paper_dir = repo_root / "data" / "providers" / provider_id / "papers"
+    year_files = [path for path in paper_dir.glob("*.json") if path.stem.isdigit()]
+    if not year_files:
+        return False
+    latest = max(year_files, key=lambda path: int(path.stem))
+    papers = _read_json(latest)
+    if not isinstance(papers, list):
+        raise ValueError(f"{latest.relative_to(repo_root)}: expected a paper array")
+    for path in year_files:
+        records = papers if path == latest else _read_json(path)
+        if not isinstance(records, list):
+            raise ValueError(f"{path.relative_to(repo_root)}: expected a paper array")
+        for index, paper in enumerate(records):
+            version = paper.get("schema_version")
+            if type(version) is not int or version not in {2, 3}:
+                raise ValueError(f"Unsupported normalized paper version: {path}[{index}]")
+            if version == 2 and paper.get("source_material") is not None:
+                raise ValueError(f"Reviewed source material requires normalized paper v3: {path}[{index}]")
+            if path == latest or version == 3:
+                _validate(schemas[f"normalized-paper-v{version}.schema.json"], paper, f"{path.relative_to(repo_root)}[{index}]")
+    for path in provider.exams_dir.glob("*.json"):
+        for page_index, page in enumerate(_read_json(path)):
+            for record in [page, *page.get("papers", []), *page.get("attachments", [])]:
+                if record.get("source_material") is not None:
+                    _validate(schemas["source-material-v1.schema.json"], record["source_material"], f"{path.relative_to(repo_root)}[{page_index}].source_material")
+    return True
+
+
+def validate_schemas(repo_root: Path = ROOT) -> tuple[int, int, list[str]]:
+    provider_ids = get_site_config("default").provider_ids
+    # Each task reads its own files. MOEX is the longest, so it must not start last.
+    by_size = sorted(
+        provider_ids,
+        key=lambda provider_id: -sum(
+            path.stat().st_size
+            for path in (repo_root / "data/providers" / provider_id).rglob("*.json")
+        ),
+    )
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+        site = pool.submit(_validate_site_and_evidence, repo_root)
+        providers = {
+            provider_id: pool.submit(_validate_provider, repo_root, provider_id)
+            for provider_id in by_size
+        }
+        site.result()
+        has_papers = {provider_id: providers[provider_id].result() for provider_id in provider_ids}
+    without_papers = [provider_id for provider_id, found in has_papers.items() if not found]
+    schema_count = len(list((repo_root / "schemas").glob("*.json")))
+    return schema_count, len(provider_ids) - len(without_papers), without_papers
 
 
 if __name__ == "__main__":

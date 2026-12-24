@@ -18,7 +18,7 @@ from pathlib import Path
 from threading import Lock
 from typing import cast
 from urllib.error import HTTPError, URLError
-from urllib.parse import unquote, urlencode, urljoin, urlparse
+from urllib.parse import quote, unquote, urlencode, urljoin, urlparse, urlsplit, urlunsplit
 from urllib.request import (
     BaseHandler,
     HTTPCookieProcessor,
@@ -85,12 +85,60 @@ def links(html: str, base_url: str) -> list[tuple[str, str]]:
     return parser.items
 
 
+class _Anchors(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.items: list[tuple[str, str]] = []
+        self.href: str | None = None
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "a":
+            self.href = dict(attrs).get("href") or ""
+            self.parts = []
+
+    def handle_data(self, data: str) -> None:
+        if self.href is not None:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "a" and self.href is not None:
+            self.items.append((" ".join(unescape("".join(self.parts)).split()), self.href))
+            self.href = None
+
+
+def anchors(html: str) -> list[tuple[str, str]]:
+    """Every anchor's text and unresolved href, including an empty href."""
+    parser = _Anchors()
+    parser.feed(html)
+    return parser.items
+
+
+def _requoted(url: str, path: str, query: str, fragment: str) -> str:
+    return urlunsplit((*urlsplit(url)[:2], path, query, fragment))
+
+
+def request_url(url: str) -> str:
+    """Quote what a request needs, and keep every existing percent escape."""
+    parts = urlsplit(url)
+    return _requoted(
+        url, quote(parts.path, safe="/%"), quote(parts.query, safe="=&%"), parts.fragment
+    )
+
+
+def normalized_url(url: str) -> str:
+    """Decode a reference once, then quote it: one spelling for each address."""
+    parts = urlsplit(url)
+    return _requoted(
+        url,
+        quote(unquote(parts.path), safe="/:%"),
+        quote(unquote(parts.query), safe="=&:%"),
+        quote(unquote(parts.fragment), safe=""),
+    )
+
+
 def roc(year_ad: int) -> int:
     return year_ad - 1911
-
-
-def ad(year_roc: int) -> int:
-    return year_roc + 1911
 
 
 def retry_after_seconds(value: str | None) -> float | None:

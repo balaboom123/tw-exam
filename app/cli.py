@@ -726,6 +726,18 @@ def run_sync_targeted(args: argparse.Namespace, client: SourceProvider | None = 
     return 0
 
 
+def _without_events(
+    raw_pages: list[SourceExamPage], catalog: NormalizedCatalog, exam_ids: set[str]
+) -> tuple[list[SourceExamPage], NormalizedCatalog]:
+    return (
+        [page for page in raw_pages if page.source_exam_id not in exam_ids],
+        NormalizedCatalog(
+            papers=[p for p in catalog.papers if p.source_exam_id not in exam_ids],
+            review_queue=[r for r in catalog.review_queue if r.source_exam_id not in exam_ids],
+        ),
+    )
+
+
 def command_repair_failures(args: argparse.Namespace, client: SourceProvider | None = None) -> int:
     repair_client = _provider_for_args(args, client)
     provider_id = _provider_id_for_args(args, repair_client)
@@ -761,20 +773,10 @@ def command_repair_failures(args: argparse.Namespace, client: SourceProvider | N
         previous_pages=existing_raw_pages,
     )
     failed_exam_ids = {failure.source_exam_id for failure in sync_failures}
-    safe_exam_ids = {
-        page.source_exam_id
-        for page in refreshed_raw_pages
-        if page.source_exam_id not in failed_exam_ids
-    }
-    safe_raw_pages = [page for page in refreshed_raw_pages if page.source_exam_id in safe_exam_ids]
-    safe_catalog = NormalizedCatalog(
-        papers=[
-            paper for paper in refreshed_catalog.papers if paper.source_exam_id in safe_exam_ids
-        ],
-        review_queue=[
-            item for item in refreshed_catalog.review_queue if item.source_exam_id in safe_exam_ids
-        ],
+    safe_raw_pages, safe_catalog = _without_events(
+        refreshed_raw_pages, refreshed_catalog, failed_exam_ids
     )
+    safe_exam_ids = {page.source_exam_id for page in safe_raw_pages}
     merged_raw_pages, merged_catalog, _, _affected_canonical_ids, _canonical_aliases = (
         merge_incremental_state(
             existing_raw_pages=existing_raw_pages,
@@ -944,72 +946,35 @@ def command_sync(args: argparse.Namespace, client: SourceProvider | None = None)
     refreshed_catalog = NormalizedCatalog(papers=all_papers, review_queue=all_review_queue)
     sync_failures = all_sync_failures
 
-    incremental_mode = getattr(args, "year_window", None) is not None
-    if incremental_mode:
+    merged_raw_pages, merged_catalog = refreshed_raw_pages, refreshed_catalog
+    if getattr(args, "year_window", None) is not None:
         failed_exam_ids = {failure.source_exam_id for failure in sync_failures}
-        safe_raw_pages = [
-            page for page in refreshed_raw_pages if page.source_exam_id not in failed_exam_ids
-        ]
-        safe_catalog = NormalizedCatalog(
-            papers=[p for p in refreshed_catalog.papers if p.source_exam_id not in failed_exam_ids],
-            review_queue=[
-                r for r in refreshed_catalog.review_queue if r.source_exam_id not in failed_exam_ids
-            ],
+        merged_raw_pages, merged_catalog = _without_events(
+            refreshed_raw_pages, refreshed_catalog, failed_exam_ids
         )
-        provider_raw_pages, provider_normalized, _, affected_canonical_ids, canonical_aliases = (
-            merge_incremental_state(
-                existing_raw_pages=existing_provider_raw_pages,
-                existing_catalog=existing_provider_catalog,
-                existing_bundles=[],
-                refreshed_raw_pages=safe_raw_pages,
-                refreshed_catalog=safe_catalog,
-            )
+    # A full sync also merges on source_exam_id. It once overwrote provider state
+    # with whatever the source served that run, so an event the source stopped
+    # listing was deleted, silently, with every paper under it. Merging retains it,
+    # and keeps its mirrored files referenced for --prune-orphaned-mirror.
+    provider_raw_pages, provider_normalized, _, affected_canonical_ids, canonical_aliases = (
+        merge_incremental_state(
+            existing_raw_pages=existing_provider_raw_pages,
+            existing_catalog=existing_provider_catalog,
+            existing_bundles=[],
+            refreshed_raw_pages=merged_raw_pages,
+            refreshed_catalog=merged_catalog,
         )
-        refreshed_exam_ids = {page.source_exam_id for page in refreshed_raw_pages}
-        provider_failures = [
-            failure
-            for failure in existing_provider_failures
-            if failure.source_exam_id not in refreshed_exam_ids
-        ]
-        provider_failures.extend(sync_failures)
-        # Retained failures are kept on record but must not fail this run. They
-        # belong to events outside the year window, so this run never re-fetched
-        # them and has learned nothing new about them - the same reasoning the
-        # full-sync branch below states, and what sync-targeted already does.
-        # Counting them made audit-recent permanently red: MOEX has served an
-        # HTML placeholder for five ROC 85/90/93 files since before any of this
-        # automation existed, so a two-year audit that fetched 9,323 papers with
-        # zero failures still exited 1 and published nothing.
-        failures = sync_failures
-    else:
-        # A full sync used to overwrite provider state with whatever the source
-        # served that run, so an event the source stopped listing was deleted
-        # along with every paper under it - silently, because a source that no
-        # longer offers a page reports no failure. Merging on source_exam_id
-        # replaces only what this run actually saw and retains the rest, which
-        # is what an archive of past papers has to do. It also keeps the
-        # retained papers referenced, so --prune-orphaned-mirror leaves their
-        # mirrored files alone.
-        provider_raw_pages, provider_normalized, _, affected_canonical_ids, canonical_aliases = (
-            merge_incremental_state(
-                existing_raw_pages=existing_provider_raw_pages,
-                existing_catalog=existing_provider_catalog,
-                existing_bundles=[],
-                refreshed_raw_pages=refreshed_raw_pages,
-                refreshed_catalog=refreshed_catalog,
-            )
-        )
-        # Keep the failure evidence for events this run never fetched, just
-        # as the incremental branch does. Successful refreshes replace old
-        # failures, while the run's exit status still reflects only new ones.
-        refreshed_exam_ids = {page.source_exam_id for page in refreshed_raw_pages}
-        provider_failures = [
-            failure
-            for failure in existing_provider_failures
-            if failure.source_exam_id not in refreshed_exam_ids
-        ]
-        provider_failures.extend(sync_failures)
-        failures = sync_failures
+    )
+    # Keep the failure evidence for events this run never fetched, but do not let
+    # it fail the run: nothing new was learned about them. Counting it made
+    # audit-recent permanently red over five MOEX placeholders from ROC 85-93.
+    refreshed_exam_ids = {page.source_exam_id for page in refreshed_raw_pages}
+    provider_failures = [
+        failure
+        for failure in existing_provider_failures
+        if failure.source_exam_id not in refreshed_exam_ids
+    ]
+    provider_failures.extend(sync_failures)
     # A failure matching an exact reviewed coverage exception stays in the ledger
     # but no longer fails the run, as publication validation and the history
     # audit already treat it. GEPT still lists two superior PDFs it has answered
@@ -1017,7 +982,7 @@ def command_sync(args: argparse.Namespace, client: SourceProvider | None = None)
     exceptions = load_coverage_exceptions(_repo_root_from_data_dir(args.data_dir), provider_id)
     failures = [
         failure
-        for failure in failures
+        for failure in sync_failures
         if failure_exception_for(provider_id, failure, exceptions) is None
     ]
     if len(failures) < len(sync_failures):

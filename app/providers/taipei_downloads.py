@@ -9,7 +9,7 @@ import base64
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from urllib.parse import parse_qs, quote, unquote, urlsplit, urlunsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from app.providers.http import links
 
@@ -37,19 +37,6 @@ def group_paper_files(
             )
         files[download.file_type] = download.url
     return grouped
-
-
-def request_url(url: str) -> str:
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc,
-            quote(parts.path, safe="/%"),
-            quote(parts.query, safe="=&%"),
-            parts.fragment,
-        )
-    )
 
 
 def download_name(url: str) -> str:

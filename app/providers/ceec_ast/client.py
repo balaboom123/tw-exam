@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 from app.models import ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata
-from app.providers.ceec import listing_file_type
+from app.providers.ceec import ListingTokenParser, listing_file_type, normalize_label
 from app.providers.http import Http
 
 BASE_URL = "https://www.ceec.edu.tw/"
@@ -21,8 +21,6 @@ _ENTRY_HEADER_RE = re.compile(
 )
 _ENTRY_DATE_RE = re.compile(r"(?P<roc_year>\d{3})-\d{2}-\d{2}$")
 _ENTRY_TITLE_RE = re.compile(r"(?P<title>(?P<roc_year>\d{3})\s*學年度分科測驗[－-].+)$")
-_YEAR_BLOCK_RE = re.compile("選擇年度(?P<body>.*?)(?:※本試題為PDF|發佈日期)", re.S)
-_YEAR_RE = re.compile(r"\b(\d{2,3})\b")
 _CEEC_CATEGORY_NAME = "分科測驗"
 _PAGINATION_LABELS = {"第一頁", "上一頁", "下一頁", "最後頁"}
 _AST_NOTICE_TITLE_PATTERNS = (
@@ -81,56 +79,17 @@ class CeecAstSourceQualityError(RuntimeError):
     """The official AST notice did not expose the expected subject-file table."""
 
 
-class _ListingTokenParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.tokens: list[tuple[str, str, str]] = []
-        self._anchor_href = ""
-        self._anchor_text_parts: list[str] = []
-        self._in_anchor = False
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag != "a":
-            return
-        self._in_anchor = True
-        self._anchor_href = dict(attrs).get("href", "") or ""
-        self._anchor_text_parts = []
-
-    def handle_data(self, data: str) -> None:
-        text = _normalize_text(data)
-        if not text:
-            return
-        if self._in_anchor:
-            self._anchor_text_parts.append(text)
-            return
-        self.tokens.append(("text", text, ""))
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag != "a" or not self._in_anchor:
-            return
-        label = _normalize_text(" ".join(self._anchor_text_parts))
-        if label:
-            self.tokens.append(("link", label, self._anchor_href))
-        self._anchor_href = ""
-        self._anchor_text_parts = []
-        self._in_anchor = False
-
-
-def _normalize_text(text: str) -> str:
-    return " ".join(unescape(text).split())
-
-
 def _plain_text_from_html(html: str) -> str:
-    return _normalize_text(re.sub(r"<[^>]+>", " ", html))
+    return normalize_label(re.sub(r"<[^>]+>", " ", html))
 
 
 def _subject_tail(title: str) -> str:
-    parts = re.split("[－-]", _normalize_text(title), maxsplit=1)
+    parts = re.split("[－-]", normalize_label(title), maxsplit=1)
     return parts[1] if len(parts) == 2 else parts[0]
 
 
 def _slug_from_subject(subject: str) -> str:
-    subject = _normalize_text(subject).replace(" ", "").replace("Ａ", "A").replace("Ｂ", "B")
+    subject = normalize_label(subject).replace(" ", "").replace("Ａ", "A").replace("Ｂ", "B")
     mapped = _SUBJECT_SLUGS.get(subject)
     if mapped:
         return mapped
@@ -145,7 +104,7 @@ def _slug_from_title(title: str) -> str:
 
 
 def _entry_from_title(roc_year: int, title: str) -> CeecAstEntry:
-    normalized_title = _normalize_text(title)
+    normalized_title = normalize_label(title)
     return CeecAstEntry(
         source_exam_id=f"ceec-ast-{roc_year}-{_slug_from_title(normalized_title)}",
         year_ad=roc_year + 1911,
@@ -154,24 +113,12 @@ def _entry_from_title(roc_year: int, title: str) -> CeecAstEntry:
     )
 
 
-def _available_years_from_text(text: str) -> list[int]:
-    block = _YEAR_BLOCK_RE.search(text)
-    if block is None:
-        return []
-    years: list[int] = []
-    for match in _YEAR_RE.findall(block.group("body")):
-        year_roc = int(match)
-        if year_roc >= 80:
-            years.append(year_roc + 1911)
-    return sorted(dict.fromkeys(years), reverse=True)
-
-
 def parse_listing_page(html: str) -> CeecAstListingPage:
     normalized_html = unescape(html)
     plain_text = _plain_text_from_html(normalized_html)
     total_pages_match = _TOTAL_PAGES_RE.search(plain_text)
     total_pages = int(total_pages_match.group(1)) if total_pages_match else 1
-    parser = _ListingTokenParser()
+    parser = ListingTokenParser()
     parser.feed(normalized_html)
     entries: list[CeecAstEntry] = []
     current_entry: CeecAstEntry | None = None
@@ -268,7 +215,7 @@ class _NoticeTableParser(HTMLParser):
         if tag == "a" and self._anchor_href:
             self._cell_links.append(
                 CeecAstDownload(
-                    label=_normalize_text(" ".join(self._anchor_text_parts)), url=self._anchor_href
+                    label=normalize_label(" ".join(self._anchor_text_parts)), url=self._anchor_href
                 )
             )
             self._anchor_href = ""
@@ -276,7 +223,7 @@ class _NoticeTableParser(HTMLParser):
         elif tag in {"td", "th"} and self._in_cell:
             self._row.append(
                 _NoticeCell(
-                    text=_normalize_text(" ".join(self._cell_text_parts)),
+                    text=normalize_label(" ".join(self._cell_text_parts)),
                     links=list(self._cell_links),
                 )
             )
@@ -291,7 +238,7 @@ class _NoticeTableParser(HTMLParser):
 
 
 def parse_notice_listing(html: str) -> list[CeecAstNotice]:
-    parser = _ListingTokenParser()
+    parser = ListingTokenParser()
     parser.feed(unescape(html))
     notices: list[CeecAstNotice] = []
     seen: set[tuple[int, str]] = set()
@@ -327,7 +274,7 @@ def parse_notice_listing(html: str) -> list[CeecAstNotice]:
             CeecAstNotice(
                 source_exam_id=f"ceec-ast-{kind}-{roc_year}",
                 year_ad=roc_year + 1911,
-                title=_normalize_text(token_text),
+                title=normalize_label(token_text),
                 url=resolved_url,
             )
         )

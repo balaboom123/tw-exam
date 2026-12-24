@@ -522,6 +522,13 @@ def normalize_papers(
     )
 
 
+def _with_role(paper: NormalizedPaper, role: str) -> NormalizedPaper:
+    if role == paper.file_type:
+        return paper
+    paper_code = f"{paper.category_code}-{paper.subject_code}-{role}"
+    return paper.evolve(file_type=role, paper_code=paper_code)
+
+
 def renormalize_catalog(
     catalog: NormalizedCatalog,
     alias_rules: list[AliasRule],
@@ -567,12 +574,7 @@ def renormalize_catalog(
                 source_url=paper.download_url_source,
                 checksum=paper.checksum,
             )
-            if role != paper.file_type:
-                paper = replace(
-                    paper,
-                    file_type=role,
-                    paper_code=f"{paper.category_code}-{paper.subject_code}-{role}",
-                )
+            paper = _with_role(paper, role)
         elif paper.provider_id == "wdasec_skill":
             native = wda_native_record(paper)
             material = native.reviewed_material if native is not None else None
@@ -580,12 +582,7 @@ def renormalize_catalog(
                 paper, source_material=material, schema_version=3 if material is not None else 2
             )
             role = wda_file_role(paper)
-            if role != paper.file_type:
-                paper = replace(
-                    paper,
-                    file_type=role,
-                    paper_code=f"{paper.category_code}-{paper.subject_code}-{role}",
-                )
+            paper = _with_role(paper, role)
         elif paper.provider_id == "moea_recruit":
             role = moea_file_role(
                 paper.file_type,
@@ -598,12 +595,7 @@ def renormalize_catalog(
                 source_url=paper.download_url_source,
                 checksum=paper.checksum,
             )
-            if role != paper.file_type:
-                paper = replace(
-                    paper,
-                    file_type=role,
-                    paper_code=f"{paper.category_code}-{paper.subject_code}-{role}",
-                )
+            paper = _with_role(paper, role)
         elif paper.provider_id == "twc_recruit":
             role = retained_archive_file_role(
                 paper.file_type,
@@ -614,12 +606,7 @@ def renormalize_catalog(
                 label=paper.subject_name_raw,
                 source_url=paper.download_url_source,
             )
-            if role != paper.file_type:
-                paper = replace(
-                    paper,
-                    file_type=role,
-                    paper_code=f"{paper.category_code}-{paper.subject_code}-{role}",
-                )
+            paper = _with_role(paper, role)
             material = archive_material(
                 source_exam_id=paper.source_exam_id,
                 year_roc=paper.year_roc,

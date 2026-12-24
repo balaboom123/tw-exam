@@ -20,7 +20,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from app.evidence import local_evidence_exists
+from app.evidence import local_evidence_exists, require_text
 
 _ALLOWED_STATUSES = {
     "wrong_identity",
@@ -47,24 +47,18 @@ def quarantine_path(repo_root: Path) -> Path:
     return repo_root / "catalog" / "mappings" / "publication-quarantine.json"
 
 
-def _require_text(value: Any, field: str, *, path: Path) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{path}: {field} must be a non-empty string")
-    return value
-
-
 def _parse_entry(value: Any, *, path: Path, repo_root: Path) -> QuarantineEntry:
     if not isinstance(value, dict):
         raise ValueError(f"{path}: every quarantine entry must be an object")
-    provider_id = _require_text(value.get("provider_id"), "provider_id", path=path)
-    site_id = _require_text(value.get("site_id"), "site_id", path=path)
-    status = _require_text(value.get("status"), "status", path=path)
+    provider_id = require_text(value.get("provider_id"), "provider_id", path=path)
+    site_id = require_text(value.get("site_id"), "site_id", path=path)
+    status = require_text(value.get("status"), "status", path=path)
     if status not in _ALLOWED_STATUSES:
         raise ValueError(f"{path}: unsupported status {status!r} for {provider_id}")
-    reason = _require_text(value.get("reason"), "reason", path=path)
-    evidence_path = _require_text(value.get("evidence_path"), "evidence_path", path=path)
-    spec_path = _require_text(value.get("spec_path"), "spec_path", path=path)
-    review_by = _require_text(value.get("review_by"), "review_by", path=path)
+    reason = require_text(value.get("reason"), "reason", path=path)
+    evidence_path = require_text(value.get("evidence_path"), "evidence_path", path=path)
+    spec_path = require_text(value.get("spec_path"), "spec_path", path=path)
+    review_by = require_text(value.get("review_by"), "review_by", path=path)
     try:
         parsed_review_by = date.fromisoformat(review_by)
     except ValueError as exc:

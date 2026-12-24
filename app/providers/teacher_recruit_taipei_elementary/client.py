@@ -6,11 +6,10 @@ from urllib.parse import parse_qs, urlsplit
 
 from app.models import ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata
-from app.providers.http import Http, links
+from app.providers.http import Http, links, request_url
 from app.providers.taipei_downloads import PaperDownload as TaipeiElementaryDownload
 from app.providers.taipei_downloads import download_name as _decode_download_name
 from app.providers.taipei_downloads import group_paper_files, official_pdf_downloads
-from app.providers.taipei_downloads import request_url as _request_url
 from app.providers.teacher_recruit_taipei_elementary.evidence import annual_exams
 
 USER_AGENT = "Mozilla/5.0 (compatible; teacher-recruit-taipei-elementary-mirror/1.0)"
@@ -78,7 +77,7 @@ class TaipeiElementaryRecruitClient:
         self.notice_html_by_url: dict[str, str] = {}
 
     def _fetch_text(self, url: str) -> str:
-        return self.http.get_text(_request_url(url), encoding="utf-8-sig")
+        return self.http.get_text(request_url(url), encoding="utf-8-sig")
 
     def _article_html(self, year_ad: int) -> str:
         if year_ad not in self.article_html_by_year:
@@ -166,10 +165,10 @@ class TaipeiElementaryRecruitClient:
         )
 
     def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(_request_url(url))
+        return self.http.head(request_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
-        download = self.http.download(_request_url(url), content_disposition_name=False)
+        download = self.http.download(request_url(url), content_disposition_name=False)
         name = (
             parse_qs(urlsplit(url).query).get("file", [""])[0]
             if urlsplit(url).netloc == "primary.tp.edu.tw"

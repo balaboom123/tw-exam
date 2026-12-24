@@ -19,6 +19,7 @@ from typing import Any
 
 from app.models import NormalizedPaper, SourceExamPage, to_plain_data
 from app.paths import ProviderPaths, is_provider_mirror_metadata
+from app.providers.reviewed import COMPLETE_HISTORY_PROVIDERS, evidence
 from app.source_material import source_material
 from app.source_revision_review import reviewed_reference_revisions
 
@@ -314,20 +315,10 @@ def audit_source_revisions(provider: ProviderPaths, *, verify_mirror: bool) -> d
         report["native_document_date_review_unresolved"] = sum(
             row["material_date"]["basis"] == "unknown" for row in reviewed_documents
         )
-    if provider.provider_id == "taigi_cert":
-        from app.providers.taigi_cert.evidence import (
-            reviewed_native_revisions as taigi_revision_views,
+    if provider.provider_id in {"taigi_cert", "tocfl_cert"}:
+        reviewed_resources = evidence(provider.provider_id).reviewed_native_revisions(
+            entries, repo_root=provider.data_dir.parents[2]
         )
-
-        reviewed_resources = taigi_revision_views(entries, repo_root=provider.data_dir.parents[2])
-        report["reviewed_native_resource_references"] = reviewed_resources
-        report["native_resource_review_unresolved"] = len(entries) - len(reviewed_resources)
-    if provider.provider_id == "tocfl_cert":
-        from app.providers.tocfl_cert.evidence import (
-            reviewed_native_revisions as tocfl_revision_views,
-        )
-
-        reviewed_resources = tocfl_revision_views(entries, repo_root=provider.data_dir.parents[2])
         report["reviewed_native_resource_references"] = reviewed_resources
         report["native_resource_review_unresolved"] = len(entries) - len(reviewed_resources)
     if provider.provider_id == "hce_nsysu":
@@ -336,52 +327,10 @@ def audit_source_revisions(provider: ProviderPaths, *, verify_mirror: bool) -> d
         reviewed = nsysu_views(entries, repo_root=provider.data_dir.parents[2])
         report["reviewed_native_document_and_selection_references"] = reviewed
         report["native_selection_review_unresolved"] = len(entries) - len(reviewed)
-    if provider.provider_id == "post_recruit":
-        from app.providers.post_recruit.evidence import reviewed_native_revisions as postal_views
-
-        postal_reviewed = postal_views(entries)
-        report["reviewed_native_paper_references"] = postal_reviewed
-        report["native_paper_review_unresolved"] = len(entries) - len(postal_reviewed)
-    if provider.provider_id == "teacher_recruit_taoyuan_elementary":
-        from app.providers.teacher_recruit_taoyuan_elementary.evidence import (
-            reviewed_native_revisions as taoyuan_views,
-        )
-
-        taoyuan_reviewed = taoyuan_views(entries)
-        report["reviewed_native_paper_references"] = taoyuan_reviewed
-        report["native_paper_review_unresolved"] = len(entries) - len(taoyuan_reviewed)
-    if provider.provider_id == "teacher_recruit_newtaipei":
-        from app.providers.teacher_recruit_newtaipei.evidence import (
-            reviewed_native_revisions as newtaipei_views,
-        )
-
-        newtaipei_reviewed = newtaipei_views(entries)
-        report["reviewed_native_paper_references"] = newtaipei_reviewed
-        report["native_paper_review_unresolved"] = len(entries) - len(newtaipei_reviewed)
-    if provider.provider_id == "teacher_recruit_taipei_junior":
-        from app.providers.teacher_recruit_taipei_junior.evidence import (
-            reviewed_native_revisions as taipei_junior_views,
-        )
-
-        taipei_junior_reviewed = taipei_junior_views(entries)
-        report["reviewed_native_paper_references"] = taipei_junior_reviewed
-        report["native_paper_review_unresolved"] = len(entries) - len(taipei_junior_reviewed)
-    if provider.provider_id == "teacher_recruit_taipei_elementary":
-        from app.providers.teacher_recruit_taipei_elementary.evidence import (
-            reviewed_native_revisions as taipei_elementary_views,
-        )
-
-        taipei_elementary_reviewed = taipei_elementary_views(entries)
-        report["reviewed_native_paper_references"] = taipei_elementary_reviewed
-        report["native_paper_review_unresolved"] = len(entries) - len(taipei_elementary_reviewed)
-    if provider.provider_id == "teacher_recruit_kaohsiung":
-        from app.providers.teacher_recruit_kaohsiung.evidence import (
-            reviewed_native_revisions as kaohsiung_views,
-        )
-
-        kaohsiung_reviewed = kaohsiung_views(entries)
-        report["reviewed_native_paper_references"] = kaohsiung_reviewed
-        report["native_paper_review_unresolved"] = len(entries) - len(kaohsiung_reviewed)
+    if provider.provider_id in COMPLETE_HISTORY_PROVIDERS:
+        reviewed_papers = evidence(provider.provider_id).reviewed_native_revisions(entries)
+        report["reviewed_native_paper_references"] = reviewed_papers
+        report["native_paper_review_unresolved"] = len(entries) - len(reviewed_papers)
     return report
 
 

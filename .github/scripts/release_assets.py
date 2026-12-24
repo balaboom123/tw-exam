@@ -107,8 +107,6 @@ def _release_zip_digests(release_tag: str, *, allow_missing: bool = False) -> di
     return digests
 
 
-def _release_zip_names(release_tag: str, *, allow_missing: bool = False) -> list[str]:
-    return sorted(_release_zip_digests(release_tag, allow_missing=allow_missing))
 
 
 def _file_digest(path: Path) -> str:

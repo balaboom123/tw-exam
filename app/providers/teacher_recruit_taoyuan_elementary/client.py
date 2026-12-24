@@ -3,14 +3,12 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
-from html import unescape
-from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, unquote, unquote_plus, urljoin, urlparse, urlsplit, urlunsplit
+from urllib.parse import unquote, unquote_plus, urljoin, urlparse
 
 from app.models import ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata, UnreviewedSourceFile
-from app.providers.http import Http
+from app.providers.http import Http, anchors, request_url
 from app.providers.teacher_recruit_taoyuan_elementary.evidence import CANONICAL_CATEGORY
 
 ANSWER_URL = "https://elementary.tyc.edu.tw/web/answer.aspx?openExternalBrowser=1"
@@ -23,42 +21,6 @@ class TaoyuanPaper:
     subject_name: str
     subject_code: str
     downloads: dict[str, str]
-
-
-class _AnchorParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.links: list[tuple[str, str]] = []
-        self._href = ""
-        self._parts: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "a":
-            self._href = dict(attrs).get("href", "") or ""
-            self._parts = []
-
-    def handle_data(self, data: str) -> None:
-        if self._href:
-            self._parts.append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "a" and self._href:
-            self.links.append((self._href, " ".join(unescape("".join(self._parts)).split())))
-            self._href = ""
-            self._parts = []
-
-
-def _request_url(url: str) -> str:
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc,
-            quote(parts.path, safe="/%"),
-            quote(parts.query, safe="=&%"),
-            parts.fragment,
-        )
-    )
 
 
 def _subject_code(subject_name: str) -> str:
@@ -86,10 +48,10 @@ def _subject_name(label: str) -> str:
 
 
 def parse_answer_page(page_url: str, html: str) -> list[TaoyuanPaper]:
-    parser = _AnchorParser()
-    parser.feed(html)
     by_subject: dict[str, dict[str, str]] = {}
-    for href, label in parser.links:
+    for label, href in anchors(html):
+        if not href:
+            continue
         file_type = _file_type(label)
         if file_type is None or "download_file.aspx" not in href:
             continue
@@ -120,7 +82,7 @@ class TaoyuanElementaryRecruitClient:
         self.http = Http(self.provider_id, max_attempts=1, user_agent=USER_AGENT)
 
     def _fetch_text(self, url: str) -> str:
-        return self.http.get_text(_request_url(url)).removeprefix("\ufeff")
+        return self.http.get_text(request_url(url)).removeprefix("\ufeff")
 
     def _answer_html(self) -> str:
         if self.answer_html is None:
@@ -181,10 +143,10 @@ class TaoyuanElementaryRecruitClient:
         )
 
     def head(self, url: str) -> ResponseMetadata:
-        return self.http.head(_request_url(url))
+        return self.http.head(request_url(url))
 
     def download_file(self, url: str) -> DownloadedFile:
-        data, headers, _status = self.http._request(_request_url(url), timeout=120)
+        data, headers, _status = self.http._request(request_url(url), timeout=120)
         content_disposition = headers.get("Content-Disposition", "")
         file_name = (
             _filename_from_content_disposition(content_disposition)

@@ -31,6 +31,7 @@ from app.provider_index import (
     paper_index_public_year_roc,
     paper_index_withheld,
 )
+from app.providers.reviewed import PUBLIC_MATERIAL_PROVIDERS, evidence
 from app.publication_metadata import (
     derive_public_metadata,
     file_subject_label,
@@ -930,32 +931,10 @@ def validate_public_materials(
     grouped: dict[str, list[NormalizedPaper]] = {}
     for paper in papers:
         grouped.setdefault(paper.bundle_id or paper.canonical_id, []).append(paper)
-    from app.providers.hce_tcu.evidence import validate_public_papers
-
-    validate_public_papers(paper for records in grouped.values() for paper in records)
-    from app.providers.post_recruit.evidence import validate_public_papers as validate_postal_papers
-
-    validate_postal_papers(paper for records in grouped.values() for paper in records)
-    from app.providers.teacher_recruit_taoyuan_elementary.evidence import (
-        validate_public_papers as validate_taoyuan_papers,
-    )
-
-    validate_taoyuan_papers(paper for records in grouped.values() for paper in records)
-    from app.providers.teacher_recruit_newtaipei.evidence import (
-        validate_public_papers as validate_newtaipei_papers,
-    )
-
-    validate_newtaipei_papers(paper for records in grouped.values() for paper in records)
-    from app.providers.teacher_recruit_taipei_junior.evidence import (
-        validate_public_papers as validate_taipei_junior_papers,
-    )
-
-    validate_taipei_junior_papers(paper for records in grouped.values() for paper in records)
-    from app.providers.teacher_recruit_taipei_elementary.evidence import (
-        validate_public_papers as validate_taipei_elementary_papers,
-    )
-
-    validate_taipei_elementary_papers(paper for records in grouped.values() for paper in records)
+    for provider_id in PUBLIC_MATERIAL_PROVIDERS:
+        evidence(provider_id).validate_public_papers(
+            paper for records in grouped.values() for paper in records
+        )
     return {
         key: summary
         for key, records in grouped.items()

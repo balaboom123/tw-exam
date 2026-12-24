@@ -8,11 +8,11 @@ from dataclasses import dataclass
 from email.message import Message
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import quote, unquote, unquote_plus, urlparse, urlsplit, urlunsplit
+from urllib.parse import unquote, unquote_plus, urlparse
 
 from app.models import ExamOption, ParsedPaper, SourceExamPage
 from app.providers.base import DownloadedFile, ResponseMetadata, UnreviewedSourceFile
-from app.providers.http import Http
+from app.providers.http import Http, request_url
 
 LIST_API_URL = (
     "https://career.ntpc.edu.tw/web-elec-bulletin/open/oauth_data/op_api/temopn_newtea_list"
@@ -81,19 +81,6 @@ def _same_text(left: str, right: str) -> bool:
 def _is_answer_review(title: str) -> bool:
     return ("疑義" in title and any(t in title for t in ("回覆", "結果", "彙整", "釋復"))) or (
         "答案" in title and "更正" in title
-    )
-
-
-def _request_url(url: str) -> str:
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc,
-            quote(parts.path, safe="/%"),
-            quote(parts.query, safe="=&%"),
-            parts.fragment,
-        )
     )
 
 
@@ -244,11 +231,11 @@ class NewTaipeiTeacherRecruitClient:
         self._head_downloads: dict[str, DownloadedFile] = {}
 
     def _fetch_json(self, url: str) -> object:
-        raw, _headers, _status = self.http._request(_request_url(url))
+        raw, _headers, _status = self.http._request(request_url(url))
         return json.loads(raw.decode("utf-8-sig"))
 
     def _fetch_bytes(self, url: str) -> tuple[bytes, Message]:
-        data, headers, _status = self.http._request(_request_url(url), timeout=120)
+        data, headers, _status = self.http._request(request_url(url), timeout=120)
         return data, headers
 
     def _notices(self) -> list[NewTaipeiNotice]:
@@ -391,7 +378,7 @@ class NewTaipeiTeacherRecruitClient:
     def head(self, url: str) -> ResponseMetadata:
         download_url = self._token_download_url(url)
         try:
-            metadata = self.http.head(_request_url(download_url))
+            metadata = self.http.head(request_url(download_url))
         except HTTPError as exc:
             if exc.code not in {403, 405}:
                 raise
@@ -399,7 +386,7 @@ class NewTaipeiTeacherRecruitClient:
             # Observe an actual GET response, keeping its bytes for the next
             # download. Never fabricate successful metadata from the review plan.
             download_url = self._token_download_url(url)
-            data, headers, status = self.http._request(_request_url(download_url), timeout=120)
+            data, headers, status = self.http._request(request_url(download_url), timeout=120)
             self._head_downloads[url] = self._downloaded_file(download_url, data, headers)
             length = headers.get("Content-Length")
             metadata = ResponseMetadata(

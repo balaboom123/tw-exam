@@ -9,8 +9,8 @@ from app.providers.taipei_downloads import (
     download_name,
     group_paper_files,
     official_pdf_downloads,
-    request_url,
 )
+from app.providers.http import request_url
 
 
 def named_url(name: str, *, host: str = "www-ws.gov.taipei", scheme: str = "https") -> str:
