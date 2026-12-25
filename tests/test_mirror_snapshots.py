@@ -1028,8 +1028,8 @@ def test_hydrate_preserves_aliases_without_complete_retirement_proof(hydrating, 
     assert (provider / "obsolete-positional.pdf").read_bytes() == cached
 
 
-@pytest.mark.parametrize("warm", [False, True])
-def test_retired_alias_already_in_committed_generation_is_removed(hydrating, packed, tmp_path, monkeypatch, warm):
+@pytest.mark.parametrize("cache", ["cold", "warm", "changed"])
+def test_retired_alias_already_in_committed_generation_is_removed(hydrating, packed, tmp_path, monkeypatch, cache):
     root, _, _, _, remote = hydrating
     key = f"providers/{PROVIDER}/111/數學.pdf"
     old_key = f"providers/{PROVIDER}/obsolete-positional.pdf"
@@ -1045,13 +1045,22 @@ def test_retired_alias_already_in_committed_generation_is_removed(hydrating, pac
         return target
 
     monkeypatch.setattr(mirror, "download", download)
-    if warm:
+    if cache == "warm":
         # A marker legitimately covers the older committed alias. It must not
         # mask retirement once the matching current state is installed.
         mirror.hydrate(root, "owner/repo", PROVIDER)
     _cache_reference_state(root, key, hashlib.sha256(payload).hexdigest(), [old_key])
+    changed = None
+    if cache == "changed":
+        # Same size, so only a fresh hash can tell these bytes from the restored alias.
+        changed = bytes(byte ^ 1 for byte in payload)
+        (root / "mirror" / old_key).parent.mkdir(parents=True)
+        (root / "mirror" / old_key).write_bytes(changed)
     assert mirror.hydrate(root, "owner/repo", PROVIDER) == pointer
-    assert not (root / "mirror" / old_key).exists()
+    if changed is None:
+        assert not (root / "mirror" / old_key).exists()
+    else:
+        assert (root / "mirror" / old_key).read_bytes() == changed
     assert (root / "mirror" / key).read_bytes() == payload
 
 

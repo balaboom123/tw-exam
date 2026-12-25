@@ -918,6 +918,8 @@ def hydrate(root: Path, repository: str, provider: str):
                         continue
                     target.parent.mkdir(parents=True, exist_ok=True)
                     os.link(path, target)
+                    # A retired path can return with other bytes; its restored hash is stale.
+                    restored_checksums.pop(relative.as_posix(), None)
         latest = release(repository, provider)
         if latest["id"] != remote["id"] or current_pointer(latest, provider) != pointer:
             raise ValueError(
