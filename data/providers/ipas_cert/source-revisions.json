@@ -7273,6 +7273,198 @@
       "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/4986ce7135b82190f78384610d6bd20c978699b8cf39036f3e1de899612d4e16.pdf",
       "retained_at": "2026-12-23T12:39:42.358124+00:00",
       "reason": "source_reference_retired"
+    },
+    {
+      "id": "4c43abdd1ead86fe13ab4f75ebd142190a0c0d1bc5fd37da484236ea86c13c9e",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "115年度AIoT應用工程師能力鑑定簡章(初級)_1150410",
+        "file_type": "source_asset_715816284ac779c2c3208c35",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/AIOT/115%E5%B9%B4%E5%BA%A6AIoT%E6%87%89%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E7%B4%9A%29_1150410_20260410114755.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-aiot-resources/exam/source_asset_715816284ac779c2c3208c35.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-aiot-resources__exam__source_asset_715816284ac779c2c3208c35.pdf",
+        "checksum": "7273c87d026ee3e372d3417053b2f653ccf3298e7c7dce2d7899e359312134c5",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/AIOT/115%E5%B9%B4%E5%BA%A6AIoT%E6%87%89%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E7%B4%9A%29_1150410_20260410114755.pdf",
+          "evidence_label": "115年度AIoT應用工程師能力鑑定簡章(初級)_1150410",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-aiot-resources",
+        "exam_name_raw": "iPAS AIoT應用工程師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/7273c87d026ee3e372d3417053b2f653ccf3298e7c7dce2d7899e359312134c5.pdf",
+      "retained_at": "2026-12-27T12:03:02.099684+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "ef7cfc5c83bb13b22d8342b7e84284d040ea273405293bb5f9b9b97d6fa8e596",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "115年度食品品保工程師簡章(初、中級)__公告版",
+        "file_type": "source_asset_7108a78e47d1cd130b39114b",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/FQA/115%E5%B9%B4%E5%BA%A6%E9%A3%9F%E5%93%81%E5%93%81%E4%BF%9D%E5%B7%A5%E7%A8%8B%E5%B8%AB%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29__%E5%85%AC%E5%91%8A%E7%89%88_20251229103504.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-fqa-resources/exam/source_asset_7108a78e47d1cd130b39114b.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-fqa-resources__exam__source_asset_7108a78e47d1cd130b39114b.pdf",
+        "checksum": "a82770923282418229f3fbfbbaf13ae9a6eb1409460c9aa28e339c280c5ca0cb",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/FQA/115%E5%B9%B4%E5%BA%A6%E9%A3%9F%E5%93%81%E5%93%81%E4%BF%9D%E5%B7%A5%E7%A8%8B%E5%B8%AB%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29__%E5%85%AC%E5%91%8A%E7%89%88_20251229103504.pdf",
+          "evidence_label": "115年度食品品保工程師簡章(初、中級)__公告版",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-fqa-resources",
+        "exam_name_raw": "iPAS 食品品保工程師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/a82770923282418229f3fbfbbaf13ae9a6eb1409460c9aa28e339c280c5ca0cb.pdf",
+      "retained_at": "2026-12-27T12:03:02.101304+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "9b3381a3952c05861de012230ba714509c924874522a9fe9eee9f6a21911c39e",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "115年度資訊安全工程師能力鑑定簡章(初、中級)_1150410",
+        "file_type": "source_asset_d3cbfe31359e6ef55e249769",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/ISE/115%E5%B9%B4%E5%BA%A6%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29_1150410_20260410115218.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-ise-resources/exam/source_asset_d3cbfe31359e6ef55e249769.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-ise-resources__exam__source_asset_d3cbfe31359e6ef55e249769.pdf",
+        "checksum": "5afdb0657074cf63a05c31fd33c41781aed9f906118852d871cdfb280122498d",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/ISE/115%E5%B9%B4%E5%BA%A6%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29_1150410_20260410115218.pdf",
+          "evidence_label": "115年度資訊安全工程師能力鑑定簡章(初、中級)_1150410",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-ise-resources",
+        "exam_name_raw": "iPAS 資訊安全工程師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/5afdb0657074cf63a05c31fd33c41781aed9f906118852d871cdfb280122498d.pdf",
+      "retained_at": "2026-12-27T12:03:02.102122+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "27136dd681b7e503bd28e93a65776a5fc713d1ad881ddcdaaca61a8163e8d7d0",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "115年度營運智慧分析師能力鑑定簡章(初級)_1150410",
+        "file_type": "source_asset_6c96b888e4fd88113f11b573",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/OIA/115%E5%B9%B4%E5%BA%A6%E7%87%9F%E9%81%8B%E6%99%BA%E6%85%A7%E5%88%86%E6%9E%90%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E7%B4%9A%29_1150410_20260410115359.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-oia-resources/exam/source_asset_6c96b888e4fd88113f11b573.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-oia-resources__exam__source_asset_6c96b888e4fd88113f11b573.pdf",
+        "checksum": "9c75b5c824f1d3ae486f0b8a20204566046d8895fe4301309b36e9add3f1edde",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/OIA/115%E5%B9%B4%E5%BA%A6%E7%87%9F%E9%81%8B%E6%99%BA%E6%85%A7%E5%88%86%E6%9E%90%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E7%B4%9A%29_1150410_20260410115359.pdf",
+          "evidence_label": "115年度營運智慧分析師能力鑑定簡章(初級)_1150410",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-oia-resources",
+        "exam_name_raw": "iPAS 營運智慧分析師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/9c75b5c824f1d3ae486f0b8a20204566046d8895fe4301309b36e9add3f1edde.pdf",
+      "retained_at": "2026-12-27T12:03:02.103218+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "3ecf39038c8d5ef84ce5f67c40ac438e0a75fe8e935eee6512471352e9796a8c",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "115年度塑膠材料應用工程師能力鑑定簡章(初、中級)",
+        "file_type": "source_asset_af500583d6144c754d4134af",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/PMAE/115%E5%B9%B4%E5%BA%A6%E5%A1%91%E8%86%A0%E6%9D%90%E6%96%99%E6%87%89%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29_20251230213934.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-pmae-resources/exam/source_asset_af500583d6144c754d4134af.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-pmae-resources__exam__source_asset_af500583d6144c754d4134af.pdf",
+        "checksum": "751d0b482957086c7a73038bef3e2d34fc8b8ca3af5ab9472f2737cbdd321cb1",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification/PMAE/115%E5%B9%B4%E5%BA%A6%E5%A1%91%E8%86%A0%E6%9D%90%E6%96%99%E6%87%89%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29_20251230213934.pdf",
+          "evidence_label": "115年度塑膠材料應用工程師能力鑑定簡章(初、中級)",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-pmae-resources",
+        "exam_name_raw": "iPAS 塑膠材料應用工程師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/751d0b482957086c7a73038bef3e2d34fc8b8ca3af5ab9472f2737cbdd321cb1.pdf",
+      "retained_at": "2026-12-27T12:03:02.105035+00:00",
+      "reason": "source_reference_retired"
+    },
+    {
+      "id": "2432b832f3b7d21741ed9fb65631474eeedb50c1a5c658a11f303aa07fb01972",
+      "identity_version": 2,
+      "record_type": "attachment",
+      "source_record": {
+        "title": "115年度塑膠材料應用工程師能力鑑定簡章(初、中級)",
+        "file_type": "source_asset_54205ed3c0891bf8fd0530b5",
+        "download_url_source": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/c793d5b155bb41a3920c05a6027c9429/115%E5%B9%B4%E5%BA%A6%E5%A1%91%E8%86%A0%E6%9D%90%E6%96%99%E6%87%89%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29_20260521112619.pdf",
+        "storage_key": "providers/ipas_cert/115/ipas-cert-pmae-resources/exam/source_asset_54205ed3c0891bf8fd0530b5.pdf",
+        "asset_name": "providers__ipas_cert__115__ipas-cert-pmae-resources__exam__source_asset_54205ed3c0891bf8fd0530b5.pdf",
+        "checksum": "8332b0413e5d735b7fde91cd5d99d049ca52d4f6939dcb4c481eda5d95f55313",
+        "download_url_mirror": "",
+        "source_material": {
+          "kind": "reference",
+          "date": {
+            "basis": "edition_year",
+            "year_ad": 2026
+          },
+          "evidence_url": "https://ipd.nat.gov.tw/ipas/api/proxy/uploads/certification_attachment/c793d5b155bb41a3920c05a6027c9429/115%E5%B9%B4%E5%BA%A6%E5%A1%91%E8%86%A0%E6%9D%90%E6%96%99%E6%87%89%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%AB%E8%83%BD%E5%8A%9B%E9%91%91%E5%AE%9A%E7%B0%A1%E7%AB%A0%28%E5%88%9D%E3%80%81%E4%B8%AD%E7%B4%9A%29_20260521112619.pdf",
+          "evidence_label": "115年度塑膠材料應用工程師能力鑑定簡章(初、中級)",
+          "review_reason": "",
+          "schema_version": 1
+        },
+        "provider_id": "ipas_cert",
+        "year_roc": 115,
+        "source_exam_id": "ipas-cert-pmae-resources",
+        "exam_name_raw": "iPAS 塑膠材料應用工程師｜來源參考文件"
+      },
+      "blob_storage_key": "providers/ipas_cert/recovery/source-revisions/8332b0413e5d735b7fde91cd5d99d049ca52d4f6939dcb4c481eda5d95f55313.pdf",
+      "retained_at": "2026-12-27T12:03:02.106449+00:00",
+      "reason": "source_reference_retired"
     }
   ]
 }
