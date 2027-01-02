@@ -1,10 +1,10 @@
 {
   "events": {
-    "cpc-recruit-100": "2026-12-30T12:53:29Z",
-    "cpc-recruit-101": "2026-12-30T12:53:29Z",
-    "cpc-recruit-102": "2026-12-30T12:53:29Z",
-    "cpc-recruit-108": "2026-12-30T12:53:29Z",
-    "cpc-recruit-98": "2026-12-30T12:53:29Z"
+    "cpc-recruit-100": "2027-01-02T12:18:44Z",
+    "cpc-recruit-101": "2027-01-02T12:18:44Z",
+    "cpc-recruit-102": "2027-01-02T12:18:44Z",
+    "cpc-recruit-108": "2027-01-02T12:18:44Z",
+    "cpc-recruit-98": "2027-01-02T12:18:44Z"
   },
   "provider_id": "cpc_recruit",
   "schema_version": 1
